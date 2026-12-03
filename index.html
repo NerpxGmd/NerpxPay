@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta name="theme-color" content="#2e6bff">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="NerpxPay — маркетплейс игровых аккаунтов, предметов и валюты">
+<title>NerpxPay — игровой маркетплейс</title>
+<link rel="stylesheet" href="css/reset.css">
+<link rel="stylesheet" href="css/variables.css">
+<link rel="stylesheet" href="css/layout.css">
+<link rel="stylesheet" href="css/components.css">
+<link rel="stylesheet" href="css/pages.css">
+<link rel="stylesheet" href="css/responsive.css?v=10">
+</head>
+<body>
+
+<!-- ================= HEADER ================= -->
+<header class="header" id="header">
+  <div class="header__inner">
+    <a class="logo" onclick="Router.go('home')">
+      <span class="logo__n">Nerpx</span><span class="logo__p">Pay</span>
+    </a>
+
+    <div class="search">
+      <svg class="search__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/>
+      </svg>
+      <input id="globalSearch" class="search__input" placeholder="Поиск игр, товаров, продавцов..." autocomplete="off">
+      <div id="searchDropdown" class="search__dropdown"></div>
+    </div>
+
+    <nav class="nav">
+      <button class="nav__btn" data-page="home" onclick="Router.go('home')">Игры</button>
+      <button class="nav__btn" data-page="market" onclick="Router.go('market')">Маркет</button>
+      <button class="nav__btn" data-page="live" onclick="Router.go('live')">🔴 Live</button>
+      <button class="nav__btn" data-page="top" onclick="Router.go('top')">🏆 Топы</button>
+      <button class="nav__btn" data-page="orders" onclick="Router.go('orders')">Заказы</button>
+      <button class="nav__btn" data-page="chat" onclick="Router.go('chats')">Чаты</button>
+      <button class="nav__btn" data-page="cases" onclick="Router.go('cases')">🎰 Кейсы</button>
+      <button class="nav__btn" data-page="auctions" onclick="Router.go('auctions')">🔨 Аукционы</button>
+      <button class="nav__btn" data-page="admin" id="adminBtn" style="display:none" onclick="Router.go('admin')">Админ</button>
+    </nav>
+
+    <div class="header__right">
+      <button class="icon-btn" id="notifBtn" onclick="Notifications.togglePanel()" title="Уведомления">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+          <path d="M13.73 21a2 2 0 01-3.46 0"/>
+        </svg>
+        <span class="notif-badge" id="notifBadge" style="display:none">0</span>
+      </button>
+
+      <button class="balance-pill" id="balancePill" onclick="Router.go('wallet')" style="display:none">
+        <span id="balanceValue">0</span> ₽
+      </button>
+
+      <button class="btn btn--primary" id="authBtn" onclick="Router.go('auth')">Войти</button>
+
+      <div class="user-menu" id="userMenu" style="display:none">
+        <button class="avatar" id="avatarBtn" onclick="toggleUserMenu()">
+          <span id="avatarLetter">U</span>
+        </button>
+        <div class="user-dropdown" id="userDropdown">
+          <a onclick="Router.go('profile',{login:State.user?.login})">Профиль</a>
+          <a onclick="Router.go('wallet')">Кошелёк</a>
+          <a onclick="Router.go('favorites')">Избранное</a>
+          <a onclick="Router.go('history')">История просмотров</a>
+          <a onclick="Router.go('settings')">Настройки</a>
+          <hr>
+          <a onclick="Auth.logout()" class="danger">Выйти</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ================= NOTIFICATIONS PANEL ================= -->
+<aside class="notif-panel" id="notifPanel">
+  <div class="notif-panel__head">
+    <h3>Уведомления</h3>
+    <button class="icon-btn" onclick="Notifications.togglePanel()">✕</button>
+  </div>
+  <div class="notif-panel__list" id="notifList"></div>
+</aside>
+
+<!-- ================= MAIN ================= -->
+<main id="app" class="app"></main>
+
+<!-- ================= FOOTER ================= -->
+<footer class="footer">
+  <div class="footer__inner">
+    <div class="footer__col">
+      <div class="logo"><span class="logo__n">Nerpx</span><span class="logo__p">Pay</span></div>
+      <p class="muted">Маркетплейс игровых ценностей с 2024 года.</p>
+    </div>
+    <div class="footer__col">
+      <h4>Покупателям</h4>
+      <a onclick="Router.go('market')">Маркет</a>
+      <a onclick="Router.go('orders')">Заказы</a>
+      <a onclick="Router.go('faq')">FAQ</a>
+    </div>
+    <div class="footer__col">
+      <h4>Продавцам</h4>
+      <a onclick="Router.go('add')">Выложить товар</a>
+      <a onclick="Router.go('my-products')">Мои товары</a>
+      <a onclick="Router.go('wallet')">Вывод средств</a>
+      <a onclick="Router.go('rules')">Правила</a>
+    </div>
+    <div class="footer__col">
+      <h4>Компания</h4>
+      <a onclick="Router.go('about')">О нас</a>
+      <a onclick="Router.go('support')">Поддержка</a>
+    </div>
+  </div>
+  <div class="footer__bottom">© 2024 NerpxPay. Демо-проект.</div>
+</footer>
+
+<!-- ================= TOAST ================= -->
+<div id="toast" class="toast"></div>
+
+<!-- ================= MODAL ================= -->
+<div id="modal" class="modal" onclick="if(event.target===this)closeModal()">
+  <div class="modal__content" id="modalContent"></div>
+</div>
+
+<!-- ================= SCRIPTS ================= -->
+
+<!-- 1. Данные (сначала игры, потом категории и товары) -->
+<script src="js/data/games.js?v=1"></script>
+<script src="js/data/categories.js?v=10"></script>
+<script src="js/data/demo-products.js?v=10"></script>
+<script src="js/data/templates.js?v=10"></script>
+
+<script src="js/db-local.js?v=1"></script>
+
+<!-- 2. Ядро -->
+<script src="js/core/utils.js?v=10"></script>
+<script src="js/cloud-db.js"></script>
+<script src="js/core/db.js?v=10"></script>
+<script src="js/core/state.js?v=999"></script>
+<script src="js/core/auth.js?v=999"></script>
+<script src="js/core/router.js?v=999"></script>
+
+<!-- 3. Модули -->
+<script src="js/modules/notifications.js?v=999"></script>
+<script src="js/modules/search.js?v=10"></script>
+<script src="js/modules/market.js?v=10"></script>
+<script src="js/modules/wallet.js?v=10"></script>
+<script src="js/modules/orders.js?v=10"></script>
+<script src="js/modules/chat.js?v=10"></script>
+<script src="js/modules/reviews.js?v=10"></script>
+<script src="js/modules/favorites.js?v=10"></script>
+<script src="js/modules/history.js?v=10"></script>
+<script src="js/modules/profile.js?v=10"></script>
+<script src="js/modules/escrow.js?v=10"></script>
+<script src="js/modules/badges.js?v=10"></script>
+<script src="js/modules/cases.js?v=10"></script>
+<script src="js/modules/auctions.js?v=10"></script>
+
+<!-- 4. Фишки -->
+<script src="js/modules/live-feed.js?v=10"></script>
+<script src="js/modules/top-sellers.js?v=10"></script>
+<script src="js/modules/similar.js?v=10"></script>
+<script src="js/modules/search-history.js?v=10"></script>
+<script src="js/modules/bulk-edit.js?v=10"></script>
+<script src="js/modules/promo-banners.js?v=10"></script>
+<script src="js/modules/promotion.js?v=10"></script>
+
+<!-- 5. Страницы -->
+<script src="js/pages/home.js?v=10"></script>
+<script src="js/pages/auth-page.js?v=999"></script>
+<script src="js/pages/game-page.js?v=10"></script>
+<script src="js/pages/product-page.js?v=123"></script>
+<script src="js/pages/add-product.js?v=999"></script>
+<script src="js/pages/settings.js?v=999"></script>
+<script src="js/pages/faq.js?v=10"></script>
+<script src="js/pages/about.js?v=10"></script>
+<script src="js/pages/rules.js?v=10"></script>
+<script src="js/pages/support.js?v=10"></script>
+
+<!-- 6. Админка -->
+<script src="js/admin/admin-panel.js?v=10"></script>
+<script src="js/admin/admin-moderate.js?v=999"></script>
+<script src="js/admin/admin-games.js?v=10"></script>
+<script src="js/admin/admin-users.js?v=10"></script>
+<script src="js/admin/admin-orders.js?v=10"></script>
+<script src="js/admin/admin-stats.js?v=10"></script>
+<script src="js/admin/admin-promo.js?v=10"></script>
+
+<!-- 7. Запуск -->
+<script src="js/main.js?v=999"></script>
+<!-- Firebase SDK -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+  // ВСТАВЬТЕ СЮДА ВАШ firebaseConfig ИЗ ШАГА 1
+  const firebaseConfig = {
+    apiKey: "AIzaSyB0rW-mUiq3m5ZQcq_wbYpq6YMUlJ6iWEw",
+    authDomain: "nerpxpay.firebaseapp.com",
+    projectId: "nerpxpay",
+    storageBucket: "nerpxpay.firebasestorage.app",
+    messagingSenderId: "919095912173",
+    appId: "1:919095912173:web:cf75c366cbe742181b8ee4"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+
+  // Делаем функции глобальными, чтобы их видели ваши скрипты
+  window.FirebaseDB = {
+    db,
+    doc,
+    getDoc,
+    setDoc
+  };
+
+  console.log("Firebase подключен!");
+</script>
+</body>
+</html>

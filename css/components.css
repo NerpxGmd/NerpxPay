@@ -1,0 +1,381 @@
+/* ===== КНОПКИ ===== */
+.btn{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  padding:11px 20px;
+  border-radius:10px;
+  font-weight:600;
+  font-size:14px;
+  background:var(--bg-3);
+  color:var(--text);
+  border:1px solid var(--border);
+  transition:var(--transition);
+  white-space:nowrap;
+  cursor:pointer;
+}
+.btn:hover{background:var(--bg-4);border-color:var(--border-2)}
+.btn--primary{
+  background:linear-gradient(135deg,var(--accent),var(--accent-2));
+  border:none;
+  color:#fff;
+}
+.btn--primary:hover{filter:brightness(1.12);box-shadow:var(--shadow-accent)}
+.btn--green{background:var(--green);border:none;color:#062}
+.btn--green:hover{filter:brightness(1.1)}
+.btn--red{background:var(--red);border:none;color:#fff}
+.btn--red:hover{filter:brightness(1.1)}
+.btn--gold{background:var(--gold);border:none;color:#3a2400}
+.btn--ghost{background:transparent}
+.btn--sm{padding:7px 14px;font-size:13px;border-radius:8px}
+.btn--lg{padding:14px 28px;font-size:15px}
+.btn--block{width:100%}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+
+/* ===== КАРТОЧКИ ===== */
+.card{
+  background:var(--bg-2);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:20px;
+  margin-bottom:16px;
+}
+.card--flat{background:var(--bg-3);border:none}
+.card__title{
+  font-size:17px;
+  font-weight:700;
+  margin-bottom:12px;
+}
+
+/* ===== ФОРМЫ ===== */
+.form-row{
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  margin-bottom:14px;
+}
+.form-row label{
+  font-size:13px;
+  color:var(--text-2);
+  font-weight:500;
+}
+.form-row input,
+.form-row select,
+.form-row textarea{
+  padding:11px 14px;
+  background:var(--bg-3);
+  border:1px solid var(--border);
+  border-radius:10px;
+  font-size:14px;
+  color:var(--text);
+  transition:var(--transition);
+}
+.form-row input:focus,
+.form-row select:focus,
+.form-row textarea:focus{
+  border-color:var(--accent);
+  background:var(--bg-2);
+}
+.form-row textarea{resize:vertical;min-height:80px}
+
+/* ===== КРАСИВЫЕ ВЫПАДАЮЩИЕ СПИСКИ ===== */
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a0a8ba' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  background-size: 16px;
+  padding-right: 40px !important;
+  cursor: pointer;
+}
+select option {
+  background-color: var(--bg-2);
+  color: var(--text);
+}
+
+/* ===== BADGES ===== */
+.badge{
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  padding:3px 9px;
+  border-radius:7px;
+  font-size:11px;
+  font-weight:700;
+  text-transform:uppercase;
+  letter-spacing:.3px;
+}
+.badge--green{background:var(--green-soft);color:var(--green)}
+.badge--red{background:var(--red-soft);color:var(--red)}
+.badge--gold{background:var(--gold-soft);color:var(--gold)}
+.badge--accent{background:var(--accent-soft);color:var(--accent-2)}
+.badge--teal{background:rgba(79,209,197,.12);color:var(--teal)}
+
+/* ===== PRICE ===== */
+.price{
+  font-size:20px;
+  font-weight:800;
+  color:var(--teal);
+}
+
+/* ===== TABS ===== */
+.tabs{
+  display:flex;
+  gap:6px;
+  margin-bottom:20px;
+  flex-wrap:wrap;
+}
+.tabs__btn{
+  padding:9px 16px;
+  border-radius:10px;
+  font-size:14px;
+  font-weight:500;
+  background:var(--bg-3);
+  color:var(--text-2);
+  border:1px solid var(--border);
+  transition:var(--transition);
+  cursor:pointer;
+}
+.tabs__btn:hover{background:var(--bg-4);color:var(--text)}
+.tabs__btn.active{
+  background:var(--accent);
+  color:#fff;
+  border-color:var(--accent);
+}
+
+/* ===== EMPTY ===== */
+.empty{
+  text-align:center;
+  padding:60px 20px;
+  color:var(--text-3);
+  font-size:15px;
+}
+.empty__icon{font-size:48px;margin-bottom:12px}
+
+/* ===== MUTED ===== */
+.muted{color:var(--text-2);font-size:14px}
+.text-3{color:var(--text-3)}
+
+/* ===== GRID ===== */
+.grid{display:grid;gap:16px}
+.grid--games{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.grid--products{grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+.grid--cards{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+
+/* ===== TOAST ===== */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  background: var(--bg-2);
+  border-left: 4px solid var(--accent);
+  padding: 16px 24px;
+  border-radius: 12px;
+  font-weight: 600;
+  font-size: 14px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+  z-index: 300;
+  transform: translateX(120%);
+  transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.toast.show { transform: translateX(0); }
+@media (max-width: 600px) {
+  .toast { bottom: 16px; left: 16px; right: 16px; transform: translateY(150%); }
+  .toast.show { transform: translateY(0); }
+}
+
+/* ===== ТИПЫ ТОВАРОВ (для формы выкладки) ===== */
+.type-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  gap: 12px;
+}
+.type-card {
+  background: var(--bg-3);
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  user-select: none;
+}
+.type-card:hover {
+  border-color: var(--border-2);
+  background: var(--bg-4);
+}
+.type-card.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: 0 4px 12px rgba(46, 107, 255, 0.15);
+}
+/* ===== СТИЛИЗАЦИЯ ЧЕКБОКСОВ ===== */
+input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 20px;
+  height: 20px;
+  background: var(--bg-3);
+  border: 2px solid var(--border);
+  border-radius: 6px;
+  cursor: pointer;
+  position: relative;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+}
+
+input[type="checkbox"]:checked {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+input[type="checkbox"]:checked::after {
+  content: '✔';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: #fff;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+/* ===== СТИЛИЗАЦИЯ СТРЕЛОЧЕК ДЛЯ ЧИСЕЛ ===== */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  appearance: none;
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+input[type="checkbox"] {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  width: 20px !important;
+  height: 20px !important;
+  border: 2px solid var(--border) !important;
+  border-radius: 6px !important;
+  background: var(--bg-3) !important;
+  cursor: pointer !important;
+  position: relative !important;
+  vertical-align: middle !important;
+  flex-shrink: 0 !important;
+}
+input[type="checkbox"]:checked {
+  background: var(--accent) !important;
+  border-color: var(--accent) !important;
+}
+input[type="checkbox"]:checked::after {
+  content: '' !important;
+  position: absolute !important;
+  left: 5px !important;
+  top: 2px !important;
+  width: 5px !important;
+  height: 10px !important;
+  border: solid white !important;
+  border-width: 0 2px 2px 0 !important;
+  transform: rotate(45deg) !important;
+}
+input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-3);
+  cursor: pointer;
+  position: relative;
+  flex-shrink: 0;
+}
+input[type="checkbox"]:checked {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+input[type="checkbox"]:checked::after {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 2px;
+  width: 5px;
+  height: 10px;
+  border: solid white;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+/* ===== АНИМАЦИИ ПОЯВЛЕНИЯ ===== */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.card, .product, .game-card, .order-card {
+  animation: fadeIn 0.3s ease-out forwards;
+}
+
+/* Задержка для каскадного появления */
+.grid--products .product:nth-child(1) { animation-delay: 0.05s; }
+.grid--products .product:nth-child(2) { animation-delay: 0.1s; }
+.grid--products .product:nth-child(3) { animation-delay: 0.15s; }
+.grid--products .product:nth-child(4) { animation-delay: 0.2s; }
+.grid--products .product:nth-child(5) { animation-delay: 0.25s; }
+.grid--products .product:nth-child(6) { animation-delay: 0.3s; }
+
+/* ===== СКЕЛЕТОНЫ ЗАГРУЗКИ ===== */
+.skeleton {
+  background: linear-gradient(90deg, var(--bg-3) 25%, var(--bg-4) 50%, var(--bg-3) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite linear;
+  border-radius: 8px;
+}
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.skeleton-text { height: 16px; margin-bottom: 8px; width: 80%; }
+.skeleton-title { height: 24px; margin-bottom: 12px; width: 60%; }
+.skeleton-img { height: 120px; width: 100%; border-radius: 12px; margin-bottom: 12px; }
+
+/* ===== КНОПКА С ПУЛЬСАЦИЕЙ ===== */
+.btn--primary {
+  position: relative;
+  overflow: hidden;
+}
+.btn--primary::after {
+  content: '';
+  position: absolute;
+  top: 50%; left: 50%;
+  width: 5px; height: 5px;
+  background: rgba(255, 255, 255, 0.4);
+  opacity: 0;
+  border-radius: 100%;
+  transform: scale(1, 1) translate(-50%);
+  transform-origin: 50% 50%;
+}
+.btn--primary:focus:not(:focus-visible)::after { animation: ripple 1s ease-out; }
+@keyframes ripple {
+  0% { transform: scale(0, 0); opacity: 1; }
+  20% { transform: scale(25, 25); opacity: 1; }
+  100% { opacity: 0; transform: scale(40, 40); }
+}
+
+/* ===== GLASSMORPHISM ХЕДЕР ===== */
+.header {
+  background: rgba(13, 15, 20, 0.7) !important;
+  backdrop-filter: blur(20px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
+}
+input:focus, select:focus, textarea:focus {
+  box-shadow: 0 0 0 3px rgba(46, 107, 255, 0.2) !important;
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}

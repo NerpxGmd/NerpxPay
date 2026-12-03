@@ -1,0 +1,40 @@
+:root{
+  --bg:#0d0f14;
+  --bg-2:#131720;
+  --bg-3:#1a1f2b;
+  --bg-4:#232a3a;
+  --border:#252c3a;
+  --border-2:#2f3748;
+
+  --text:#e8eaf0;
+  --text-2:#a0a8ba;
+  --text-3:#6b7385;
+
+  --accent:#2e6bff; /* Яркий синий вместо фиолетового */
+  --accent-2:#5a8cff; /* Светло-синий */
+  --accent-glow:rgba(46,107,255,.35);
+  --accent-soft:rgba(46,107,255,.12);
+
+  --teal:#4fd1c5;
+  --green:#3ddc84;
+  --green-soft:rgba(61,220,132,.12);
+  --red:#ff5c6c;
+  --red-soft:rgba(255,92,108,.12);
+  --gold:#ffb547;
+  --gold-soft:rgba(255,181,71,.12);
+  --blue:#4a9eff;
+
+  --radius-sm:8px;
+  --radius:12px;
+  --radius-lg:16px;
+  --radius-xl:22px;
+
+  --shadow-sm:0 2px 8px rgba(0,0,0,.25);
+  --shadow:0 8px 24px rgba(0,0,0,.35);
+  --shadow-lg:0 20px 50px rgba(0,0,0,.5);
+  --shadow-accent:0 10px 30px var(--accent-glow);
+
+  --header-h:68px;
+  --container:1320px;
+  --transition:.18s ease;
+}
