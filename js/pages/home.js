@@ -1,5 +1,5 @@
 /* ============================================================
-   NERXPAY — Главная страница
+   NERXPAY — Главная страница (с классами для мобильной версии)
    ============================================================ */
 
 Router.register('home', {
@@ -23,19 +23,10 @@ Router.register('home', {
     let feedHtml = '';
     if (recentOrders.length > 0) {
       feedHtml = recentOrders.map(o => {
-        const g = State.getGame(o.gameId) || {name:'Game'};
-        let imgUrl = g.img;
-        if (!imgUrl && g.appid) {
-          imgUrl = `https://cdn.cloudflare.steamstatic.com/steam/apps/${g.appid}/library_600x900.jpg`;
-        }
+        const g = State.getGame(o.gameId) || {name:'?'};
         return `
           <div class="live-item" onclick="Router.go('game',{id:'${o.gameId}'})">
-            <div class="live-item__icon" style="width:32px; height:32px; border-radius:8px; overflow:hidden; flex-shrink:0; background:var(--bg-3); display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:bold; color:var(--accent-2); margin-right:10px;">
-              ${imgUrl 
-                ? `<img src="${imgUrl}" style="width:100%;height:100%;object-fit:cover;" onerror="this.style.display='none';this.parentNode.innerText='${g.name ? g.name.substring(0,2).toUpperCase() : '🎮'}'; ">`
-                : (g.name ? g.name.substring(0,2).toUpperCase() : '🎮')
-              }
-            </div>
+            <div class="live-item__icon" style="font-size:14px;font-weight:bold;color:var(--accent-2)">${g.name ? g.name.substring(0,2).toUpperCase() : '🎮'}</div>
             <div class="live-item__body">
               <div class="live-item__title">${Utils.esc(o.productTitle)}</div>
               <div class="live-item__meta"><b>${Utils.esc(o.buyer)}</b> купил у <b>${Utils.esc(o.seller)}</b></div>
@@ -47,19 +38,10 @@ Router.register('home', {
     } else {
       const fakeProducts = State.products.filter(p => p.status === 'approved').slice(0, 5);
       feedHtml = fakeProducts.map(p => {
-        const g = State.getGame(p.gameId) || {name:'Game'};
-        let imgUrl = g.img;
-        if (!imgUrl && g.appid) {
-          imgUrl = `https://cdn.cloudflare.steamstatic.com/steam/apps/${g.appid}/library_600x900.jpg`;
-        }
+        const g = State.getGame(p.gameId) || {name:'?'};
         return `
           <div class="live-item">
-            <div class="live-item__icon" style="width:32px; height:32px; border-radius:8px; overflow:hidden; flex-shrink:0; background:var(--bg-3); display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:bold; color:var(--accent-2); margin-right:10px;">
-              ${imgUrl 
-                ? `<img src="${imgUrl}" style="width:100%;height:100%;object-fit:cover;" onerror="this.style.display='none';this.parentNode.innerText='${g.name ? g.name.substring(0,2).toUpperCase() : '🎮'}'; ">`
-                : (g.name ? g.name.substring(0,2).toUpperCase() : '🎮')
-              }
-            </div>
+            <div class="live-item__icon" style="font-size:14px;font-weight:bold;color:var(--accent-2)">${g.name ? g.name.substring(0,2).toUpperCase() : '🎮'}</div>
             <div class="live-item__body">
               <div class="live-item__title">${Utils.esc(p.title)}</div>
               <div class="live-item__meta">Кто-то купил у <b>${Utils.esc(p.seller)}</b></div>
@@ -132,7 +114,9 @@ Router.register('home', {
         </div>
       </section>
 
-      <div style="display:grid; grid-template-columns: 1fr 340px; gap:24px; margin-bottom:36px; align-items:stretch;">
+      <!-- СЕТКА: ТОВАРЫ СЛЕВА, ВИДЖЕТЫ СПРАВА (класс home-content) -->
+      <div class="home-content" style="display:grid; grid-template-columns: 1fr 340px; gap:24px; margin-bottom:36px; align-items:stretch;">
+        
         <section>
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px">
             <h2 style="font-size:22px">Свежие товары</h2>
@@ -146,7 +130,9 @@ Router.register('home', {
           ` : '<div class="empty">Пока нет товаров</div>'}
         </section>
 
-        <aside style="display:flex; flex-direction:column; gap:16px; height:100%;">
+        <!-- ВИДЖЕТЫ (класс home-sidebar) -->
+        <aside class="home-sidebar" style="display:flex; flex-direction:column; gap:16px; height:100%;">
+          
           <div class="live-feed">
             <div class="live-feed__head">
               <span class="live-dot"></span>
@@ -166,6 +152,7 @@ Router.register('home', {
             <div class="card__title">🏆 Лучшие продавцы</div>
             <div>${topSellersHtml}</div>
           </div>
+
         </aside>
       </div>
 
@@ -193,7 +180,7 @@ function gameCard(g){
   return `<div class="game-card" onclick="Router.go('game',{id:'${g.id}'})" style="position:relative">
     ${badge}
     <div class="game-card__icon" style="background: #0d0f14; overflow: hidden; padding: 0; border-radius: 20px;">
-      <img src="${imgUrl}" alt="${Utils.esc(g.name)}" style="width:100%; height:100%; object-fit:cover; display:block;">
+      <img src="${imgUrl}" alt="${Utils.esc(g.name)}" style="width:100%; height:100%; object-fit:cover; display:block;" onerror="this.style.display='none';this.parentNode.innerText='${g.name ? g.name.substring(0,2).toUpperCase() : '🎮'}';">
     </div>
     <div class="game-card__name">${Utils.esc(g.name)}</div>
     <div class="game-card__count">${count} предл.</div>
