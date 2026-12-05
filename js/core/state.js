@@ -1,5 +1,5 @@
 /* ============================================================
-   NERXPAY — Глобальное состояние (Асинхронное облако)
+   NERXPAY — Глобальное состояние (Локальная сессия)
    ============================================================ */
 
 const State = (() => {
@@ -11,7 +11,6 @@ const State = (() => {
     cart: [], lastPage: 'home', lastParams: {},
   };
 
-  // Асинхронная загрузка
   const load = async () => {
     try {
       const d = await DB.load();
@@ -26,8 +25,12 @@ const State = (() => {
       data.games         = Array.isArray(d.games) ? d.games : [];
       data.transactions  = Array.isArray(d.transactions) ? d.transactions : [];
 
-      if(d.session && d.session.id){
-        data.user = data.users.find(u => u.id === d.session.id) || null;
+      // ВАЖНО: Сессия теперь берется ТОЛЬКО из localStorage (у каждого своя)
+      const savedSession = localStorage.getItem('nerxpay_session');
+      if (savedSession) {
+        const session = JSON.parse(savedSession);
+        // Находим пользователя в свежих данных из облака
+        data.user = data.users.find(u => u.id === session.id) || null;
       } else {
         data.user = null;
       }
@@ -36,30 +39,14 @@ const State = (() => {
     }
   };
 
-  // Сохранение (не ждем, просто отправляем)
   const save = () => {
+    // Сохраняем данные в облако (БЕЗ сессии!)
     DB.saveAll({
       users: data.users, products: data.products, orders: data.orders, reviews: data.reviews,
       chats: data.chats, favorites: data.favorites, notifications: data.notifications,
       promos: data.promos, games: data.games,
-      session: data.user ? {id: data.user.id} : null, transactions: data.transactions,
+      transactions: data.transactions,
     });
-  };
-
-    // Очистка сессии в облаке (ждем завершения)
-  const clearSession = async () => {
-    data.user = null;
-    try {
-      await DB.saveAll({
-        users: data.users, products: data.products, orders: data.orders, reviews: data.reviews,
-        chats: data.chats, favorites: data.favorites, notifications: data.notifications,
-        promos: data.promos, games: data.games,
-        session: null, // Очищаем сессию
-        transactions: data.transactions,
-      });
-    } catch(e) {
-      console.error('Ошибка очистки сессии:', e);
-    }
   };
 
   /* ... остальные методы остаются как были ... */
@@ -69,8 +56,7 @@ const State = (() => {
   const updateUser = (id, patch) => {
     const u = data.users.find(x => x.id === id);
     if(!u) return null;
-    delete patch.id; 
-    delete patch.role;
+    delete patch.id; delete patch.role;
     Object.assign(u, patch);
     if(data.user && data.user.id === id) data.user = u;
     save();
@@ -159,6 +145,20 @@ const State = (() => {
     data.filters = { cat: 'all', type: 'all', minPrice: '', maxPrice: '', sort: 'new', query: '', onlyOnline: false, onlyAuto: false };
   };
 
+  // Вход: сохраняем сессию ТОЛЬКО в localStorage этого браузера
+  const loginUser = (u) => {
+    data.user = u;
+    localStorage.setItem('nerxpay_session', JSON.stringify({ id: u.id }));
+    save();
+  };
+
+  // Выход: удаляем сессию из localStorage
+  const logout = () => {
+    data.user = null;
+    localStorage.removeItem('nerxpay_session');
+    save();
+  };
+
   const publicAPI = {
     get user(){ return data.user; },
     get users(){ return data.users; },
@@ -170,8 +170,7 @@ const State = (() => {
     get filters(){ return data.filters; },
     get transactions(){ return data.transactions; },
     
-    loginUser: (u) => { data.user = u; save(); },
-    logout: async () => { await clearSession(); }, // Теперь асинхронный!
+    loginUser, logout,
 
     load, save,
     findUser, getUser, updateUser,

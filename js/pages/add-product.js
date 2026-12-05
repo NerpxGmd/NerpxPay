@@ -1,5 +1,5 @@
 /* ============================================================
-   NERXPAY — Выкладка товара (сжатие фото + красивый дизайн)
+   NERXPAY — Выкладка товара (с аукционом, выкупом и временем)
    ============================================================ */
 
 Router.register('add', {
@@ -19,7 +19,6 @@ Router.register('add', {
 
         <div class="card" style="padding:28px;">
           
-          <!-- 1. ИГРА -->
           <div style="margin-bottom:28px;">
             <div style="font-size:16px; font-weight:700; margin-bottom:14px; display:flex; align-items:center; gap:8px;">
               <span style="background:var(--accent-soft); color:var(--accent-2); width:24px; height:24px; display:flex; align-items:center; justify-content:center; border-radius:50%; font-size:12px;">1</span>
@@ -30,7 +29,6 @@ Router.register('add', {
             </select>
           </div>
 
-          <!-- 2. ТИП -->
           <div style="margin-bottom:28px;">
             <div style="font-size:16px; font-weight:700; margin-bottom:14px; display:flex; align-items:center; gap:8px;">
               <span style="background:var(--accent-soft); color:var(--accent-2); width:24px; height:24px; display:flex; align-items:center; justify-content:center; border-radius:50%; font-size:12px;">2</span>
@@ -47,7 +45,6 @@ Router.register('add', {
             </div>
           </div>
 
-          <!-- 3. ИНФОРМАЦИЯ -->
           <div style="margin-bottom:28px;">
             <div style="font-size:16px; font-weight:700; margin-bottom:14px; display:flex; align-items:center; gap:8px;">
               <span style="background:var(--accent-soft); color:var(--accent-2); width:24px; height:24px; display:flex; align-items:center; justify-content:center; border-radius:50%; font-size:12px;">3</span>
@@ -68,24 +65,48 @@ Router.register('add', {
               <label style="font-size:14px; font-weight:600; color:var(--text); margin-bottom:8px; display:block;">Цена (₽) <span style="color:var(--red)">*</span></label>
               <input id="nPrice" type="number" min="1" placeholder="500" style="width:100%; padding:14px; font-size:15px; background:var(--bg-3); border:1px solid var(--border); border-radius:12px; color:var(--text);">
             </div>
+
+            <div class="form-row" style="margin-bottom:16px;" id="stockRow">
+              <label style="font-size:14px; font-weight:600; color:var(--text); margin-bottom:8px; display:block;">Количество в наличии</label>
+              <input id="nStock" type="number" min="1" value="1" placeholder="1" style="width:100%; padding:14px; font-size:15px; background:var(--bg-3); border:1px solid var(--border); border-radius:12px; color:var(--text);">
+            </div>
             
-            <!-- КРАСИВАЯ ЗАГРУЗКА СКРИНШОТОВ -->
             <div class="form-row" style="margin-bottom:16px;">
               <label style="font-size:14px; font-weight:600; color:var(--text); margin-bottom:8px; display:block;">Скриншоты (до 5 шт, до 4 МБ каждый)</label>
-              
               <input type="file" id="nImages" accept="image/*" multiple onchange="AddProduct.handleImages(this)" style="display:none;">
-              
               <div onclick="document.getElementById('nImages').click()" style="border: 2px dashed var(--border); border-radius: 12px; padding: 24px; text-align: center; cursor: pointer; transition: all 0.2s; background: var(--bg-3);" onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border)'">
                 <div style="font-size:32px; margin-bottom:8px;">📸</div>
                 <div style="font-weight:600; color:var(--text); margin-bottom:4px;">Нажмите, чтобы выбрать фото</div>
-                <div class="muted" style="font-size:12px;">Мы автоматически сожмем их для быстрой загрузки</div>
+                <div class="muted" style="font-size:12px;">Фото загрузятся в облако</div>
               </div>
-              
               <div id="imagePreview" style="display:flex; gap:8px; margin-top:12px; flex-wrap:wrap;"></div>
             </div>
           </div>
 
-          <!-- 4. АВТОВЫДАЧА -->
+          <!-- АУКЦИОН -->
+          ${State.user && State.user.verified ? `
+            <div style="margin-bottom:28px; padding:16px; background:var(--bg-3); border-radius:12px; border:1px solid var(--accent);">
+              <label style="display:flex; align-items:center; gap:10px; cursor:pointer;">
+                <input type="checkbox" id="nAuction" onchange="AddProduct.toggleAuction(this.checked)" style="width:18px; height:18px; accent-color:var(--accent);">
+                <span style="font-size:14px; font-weight:600;">🔨 Выставить на аукцион</span>
+              </label>
+              <p class="muted" style="font-size:12px; margin-top:8px; margin-left:28px;">Покупатели смогут делать ставки. Товар уйдет тому, кто предложит больше.</p>
+              
+              <div id="auctionSettings" style="display:none; margin-top:16px; padding-top:16px; border-top:1px solid var(--border);">
+                <div class="form-row" style="margin-bottom:16px;">
+                  <label style="font-size:14px; font-weight:600; color:var(--text); margin-bottom:8px; display:block;">Цена мгновенного выкупа (₽)</label>
+                  <input id="nBuyout" type="number" min="1" placeholder="Например: 5000" style="width:100%; padding:14px; font-size:15px; background:var(--bg-3); border:1px solid var(--border); border-radius:12px; color:var(--text);">
+                  <p class="muted" style="font-size:12px; margin-top:6px;">Если кто-то заплатит эту сумму, аукцион завершится досрочно.</p>
+                </div>
+                <div class="form-row">
+                  <label style="font-size:14px; font-weight:600; color:var(--text); margin-bottom:8px; display:block;">Длительность аукциона (часов)</label>
+                  <input id="nAuctionTime" type="number" min="3" max="24" value="6" style="width:100%; padding:14px; font-size:15px; background:var(--bg-3); border:1px solid var(--border); border-radius:12px; color:var(--text);">
+                  <p class="muted" style="font-size:12px; margin-top:6px;">От 3 до 24 часов.</p>
+                </div>
+              </div>
+            </div>
+          ` : ''}
+
           <div style="margin-bottom:28px; padding-top:24px; border-top:1px solid var(--border);">
             <div style="font-size:16px; font-weight:700; margin-bottom:14px; display:flex; align-items:center; gap:8px;">
               <span style="background:var(--accent-soft); color:var(--accent-2); width:24px; height:24px; display:flex; align-items:center; justify-content:center; border-radius:50%; font-size:12px;">4</span>
@@ -100,17 +121,10 @@ Router.register('add', {
             <div class="form-row">
               <label style="font-size:14px; font-weight:600; color:var(--text); margin-bottom:8px; display:block;">Шаблон сообщения</label>
               <textarea id="nTemplate" rows="5" placeholder="Спасибо за покупку!&#10;&#10;Логин: {login}&#10;Пароль: {password}" style="width:100%; padding:14px; font-size:15px; background:var(--bg-3); border:1px solid var(--border); border-radius:12px; color:var(--text); resize:vertical;"></textarea>
-              <div style="font-size:12px; color:var(--text-3); margin-top:6px;">Доступные переменные: {login}, {password}, {email}, {key}, {orderId}</div>
-            </div>
-            
-            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
-              <button type="button" class="btn btn--sm btn--ghost" onclick="AddProduct.fillTemplate('account')" style="border:1px solid var(--border);">Шаблон: Аккаунт</button>
-              <button type="button" class="btn btn--sm btn--ghost" onclick="AddProduct.fillTemplate('item')" style="border:1px solid var(--border);">Шаблон: Предмет</button>
-              <button type="button" class="btn btn--sm btn--ghost" onclick="AddProduct.fillTemplate('key')" style="border:1px solid var(--border);">Шаблон: Ключ</button>
             </div>
           </div>
 
-          <button class="btn btn--green btn--block btn--lg" style="padding:16px; font-size:16px; border-radius:12px;" onclick="AddProduct.submit()">
+          <button class="btn btn--green btn--block btn--lg" id="submitBtn" style="padding:16px; font-size:16px; border-radius:12px;" onclick="AddProduct.submit()">
             Отправить на модерацию
           </button>
         </div>
@@ -125,85 +139,63 @@ const AddProduct = (() => {
 
   let currentGame = 'cs2';
   let currentType = 'account';
-  let uploadedImages = [];
+  let uploadedImageUrls = [];
 
   const setType = (t) => { 
     currentType = t; 
     document.querySelectorAll('.type-card').forEach(el => el.classList.remove('active'));
     const el = document.getElementById('type-' + t);
     if (el) el.classList.add('active');
+    
+    const stockRow = document.getElementById('stockRow');
+    if (stockRow) {
+      stockRow.style.display = (t === 'account' || t === 'item') ? 'block' : 'none';
+    }
   };
 
-  const fillTemplate = (type) => {
-    const list = AUTO_ISSUE_TEMPLATES[type];
-    if(!list) return;
-    document.getElementById('nTemplate').value = list[0];
-    document.getElementById('nAutoIssue').checked = true;
+  const toggleAuction = (isChecked) => {
+    const settings = document.getElementById('auctionSettings');
+    if (settings) {
+      settings.style.display = isChecked ? 'block' : 'none';
+    }
   };
 
-  // СЖАТИЕ И ОБРАБОТКА КАРТИНОК
-  const handleImages = (input) => {
+  const handleImages = async (input) => {
     const files = Array.from(input.files);
     const preview = document.getElementById('imagePreview');
+    const submitBtn = document.getElementById('submitBtn');
 
-    if (uploadedImages.length + files.length > 5) {
+    if (uploadedImageUrls.length + files.length > 5) {
       toast('Можно прикрепить не более 5 картинок', 'error');
       return;
     }
 
-    files.forEach(file => {
-      // Лимит исходного файла 4 МБ
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Загрузка фото...';
+
+    for (const file of files) {
       if (file.size > 4 * 1024 * 1024) {
         toast(`Файл ${file.name} слишком большой (макс 4 МБ)`, 'error');
-        return;
+        continue;
       }
 
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const img = new Image();
-        img.onload = () => {
-          // Создаем canvas для сжатия
-          const canvas = document.createElement('canvas');
-          let width = img.width;
-          let height = img.height;
+      const div = document.createElement('div');
+      div.style.cssText = 'width:80px; height:80px; border-radius:8px; overflow:hidden; border:1px solid var(--border); position:relative; opacity:0.5;';
+      div.innerHTML = `<img src="${URL.createObjectURL(file)}" style="width:100%; height:100%; object-fit:cover;"><div style="position:absolute; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,0.5); color:#fff; font-size:10px;">Загрузка...</div>`;
+      preview.appendChild(div);
 
-          // Уменьшаем до max 800px по большей стороне
-          const maxSize = 800;
-          if (width > maxSize || height > maxSize) {
-            if (width > height) {
-              height = Math.round((height * maxSize) / width);
-              width = maxSize;
-            } else {
-              width = Math.round((width * maxSize) / height);
-              height = maxSize;
-            }
-          }
+      try {
+        const url = await CloudStorage.uploadFile(file);
+        uploadedImageUrls.push(url);
+        div.style.opacity = '1';
+        div.innerHTML = `<img src="${url}" style="width:100%; height:100%; object-fit:cover;"><button onclick="this.parentNode.remove()" style="position:absolute; top:2px; right:2px; background:rgba(255,0,0,0.8); color:#fff; border:none; border-radius:50%; width:20px; height:20px; font-size:12px; cursor:pointer;">✕</button>`;
+      } catch (e) {
+        div.innerHTML = `<div style="width:100%; height:100%; display:flex; align-items:center; justify-content:center; background:var(--red); color:#fff; font-size:10px;">Ошибка</div>`;
+      }
+    }
 
-          canvas.width = width;
-          canvas.height = height;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, width, height);
-
-          // Конвертируем в JPEG с качеством 0.7 (сильно сжимает без потери качества на глаз)
-          const compressedBase64 = canvas.toDataURL('image/jpeg', 0.7);
-          
-          uploadedImages.push(compressedBase64);
-
-          // Добавляем превью
-          const div = document.createElement('div');
-          div.style.cssText = 'width:80px; height:80px; border-radius:8px; overflow:hidden; border:1px solid var(--border); position:relative;';
-          div.innerHTML = `
-            <img src="${compressedBase64}" style="width:100%; height:100%; object-fit:cover;">
-            <button onclick="this.parentNode.remove()" style="position:absolute; top:2px; right:2px; background:rgba(255,0,0,0.8); color:#fff; border:none; border-radius:50%; width:20px; height:20px; font-size:12px; cursor:pointer;">✕</button>
-          `;
-          preview.appendChild(div);
-        };
-        img.src = e.target.result;
-      };
-      reader.readAsDataURL(file);
-    });
-    
-    // Очищаем инпут, чтобы можно было выбрать те же файлы снова
+    submitBtn.disabled = false;
+    submitBtn.textContent = 'Отправить на модерацию';
     input.value = '';
   };
 
@@ -216,12 +208,29 @@ const AddProduct = (() => {
     const price = parseInt(document.getElementById('nPrice').value);
     const autoIssue = document.getElementById('nAutoIssue').checked;
     const template = document.getElementById('nTemplate').value.trim();
+    const isAuction = document.getElementById('nAuction') ? document.getElementById('nAuction').checked : false;
+    
+    let buyout = 0;
+    let auctionHours = 0;
+
+    if (isAuction) {
+      buyout = document.getElementById('nBuyout') ? parseInt(document.getElementById('nBuyout').value) : 0;
+      auctionHours = document.getElementById('nAuctionTime') ? parseInt(document.getElementById('nAuctionTime').value) : 3;
+      
+      if (auctionHours < 3) auctionHours = 3;
+      if (auctionHours > 24) auctionHours = 24;
+      
+      if (buyout && buyout <= price) { toast('Цена выкупа должна быть выше стартовой', 'error'); return; }
+    }
+
+    let stock = 999999;
+    if (currentType === 'account' || currentType === 'item') {
+      stock = parseInt(document.getElementById('nStock').value) || 1;
+    }
 
     if(!title){ toast('Введите название', 'error'); return; }
-    if(title.length < 4){ toast('Название слишком короткое', 'error'); return; }
     if(!desc){ toast('Введите описание', 'error'); return; }
     if(!price || price < 10){ toast('Цена минимум 10₽', 'error'); return; }
-    if(autoIssue && !template){ toast('Заполните шаблон автовыдачи', 'error'); return; }
 
     const product = {
       id: Utils.uid('p_'),
@@ -229,6 +238,7 @@ const AddProduct = (() => {
       title,
       desc,
       price,
+      stock: stock,
       type: currentType,
       seller: State.user.login,
       status: 'pending',
@@ -236,7 +246,10 @@ const AddProduct = (() => {
       template: autoIssue ? template : '',
       createdAt: Date.now(),
       views: 0,
-      images: uploadedImages // Сохраненные сжатые картинки
+      images: uploadedImageUrls,
+      isAuction: isAuction,
+      buyout: buyout,
+      auctionEnds: isAuction ? Date.now() + (auctionHours * 3600000) : null
     };
 
     State.addProduct(product);
@@ -253,6 +266,6 @@ const AddProduct = (() => {
     Router.go('game', {id: currentGame});
   };
 
-  return { setType, fillTemplate, handleImages, submit };
+  return { setType, toggleAuction, handleImages, submit };
 
 })();

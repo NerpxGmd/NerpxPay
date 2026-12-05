@@ -1,5 +1,5 @@
 /* ============================================================
-   NERXPAY — Маркет
+   NERXPAY — Маркет (с проверкой stock)
    ============================================================ */
 
 const Market = (() => {
@@ -32,7 +32,8 @@ const Market = (() => {
             <div class="product__meta">
               <span>${type.icon} ${type.name}</span>
               ${p.autoIssue ? '<span class="badge badge--green" style="padding:1px 6px;font-size:10px">⚡ Авто</span>' : ''}
-              ${p.promotedAt ? '<span class="badge badge--gold" style="padding:1px 6px;font-size:10px">🚀 В ТОПЕ</span>' : ''}
+              ${p.stock && p.stock < 999999 ? `<span class="badge badge--accent" style="padding:1px 6px;font-size:10px">В наличии: ${p.stock}</span>` : ''}
+              ${p.isAuction ? '<span class="badge badge--red" style="padding:1px 6px;font-size:10px">🔨 Аукцион</span>' : ''}
             </div>
           </div>
           ${State.user ? `<button class="icon-btn" style="width:32px;height:32px;font-size:16px;background:transparent" onclick="event.stopPropagation();Market.toggleFav('${p.id}')" title="В избранное">${isFav ? '★' : '☆'}</button>` : ''}
@@ -42,7 +43,7 @@ const Market = (() => {
           <span style="display:inline-flex;align-items:center;gap:5px">
             ${online ? '<span style="width:7px;height:7px;border-radius:50%;background:var(--green)"></span>' : '<span style="width:7px;height:7px;border-radius:50%;background:var(--text-3)"></span>'}
             <b style="color:var(--text)">${Utils.esc(p.seller)}</b>
-            ${verified ? '<span class="badge badge--gold" style="padding:1px 4px;font-size:9px;">✓ Проверен</span>' : ''}
+            ${verified ? '<span class="badge badge--gold" style="padding:1px 4px;font-size:9px;">✓</span>' : ''}
           </span>
           ${rating ? `<span class="badge badge--gold" style="padding:1px 6px;font-size:10px">⭐ ${rating}</span>` : ''}
         </div>
@@ -50,7 +51,7 @@ const Market = (() => {
         <div class="product__price">${Utils.formatMoney(p.price)} ₽</div>
 
         <div class="product__actions" style="margin-top:auto; padding-top:10px; display:flex;">
-          <button class="btn btn--primary" style="flex:1;" onclick="Router.go('product',{id:'${p.id}'})">Купить</button>
+          <button class="btn btn--primary" style="flex:1;" onclick="Router.go('product',{id:'${p.id}'})">${p.isAuction ? 'Сделать ставку' : 'Купить'}</button>
         </div>
       </div>
     `;
@@ -58,7 +59,6 @@ const Market = (() => {
 
   const applyFilters = (list, filters) => {
     let result = [...list];
-    
     if(filters.cat && filters.cat !== 'all'){
       result = result.filter(p => {
         const g = State.getGame(p.gameId);
@@ -80,8 +80,7 @@ const Market = (() => {
       const q = filters.query.toLowerCase();
       result = result.filter(p =>
         p.title.toLowerCase().includes(q) ||
-        (p.seller || '').toLowerCase().includes(q) ||
-        (p.desc || '').toLowerCase().includes(q)
+        (p.seller || '').toLowerCase().includes(q)
       );
     }
     if(filters.onlyOnline){
@@ -98,67 +97,44 @@ const Market = (() => {
       case 'rating':     result.sort((a,b) => State.avgRating(b.seller) - State.avgRating(a.seller)); break;
       case 'new':
       default:           
-        if (window.Promotion) {
-          result = Promotion.sortProductsWithPromo(result);
-        } else {
-          result.sort((a,b) => (b.createdAt||0) - (a.createdAt||0));
-        }
+        result.sort((a,b) => (b.createdAt||0) - (a.createdAt||0));
     }
     return result;
   };
 
   const renderMarket = (app) => {
+    // ФИЛЬТРАЦИЯ: Товар показывается, если он активен и (stock > 0 или stock = 999999/undefined)
+    const allApproved = State.products.filter(p => 
+      p.status === 'approved' && 
+      (p.stock === undefined || p.stock === 999999 || p.stock > 0)
+    );
+    
+    const f = State.filters;
+    const filtered = applyFilters(allApproved, f);
+
     app.innerHTML = `
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:24px;">
-        <h1>Маркет</h1>
-        <div class="skeleton skeleton-text" style="width:150px; height:20px;"></div>
-      </div>
+      <h1>Маркет</h1>
+      <p class="muted" style="margin-bottom:24px">Всего ${allApproved.length} товаров · найдено ${filtered.length}</p>
+
       <div class="market-layout">
-        <aside class="market-filters" style="opacity:0.5;">
-           <div class="skeleton skeleton-text" style="width:100%; margin-bottom:20px;"></div>
-           <div class="skeleton skeleton-text" style="width:80%; margin-bottom:20px;"></div>
-           <div class="skeleton skeleton-text" style="width:90%; margin-bottom:20px;"></div>
+        <aside class="market-filters">
+          ${renderFilters(f)}
         </aside>
         <div class="market-main">
-          <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:16px;">
-            <div class="card"><div class="skeleton skeleton-img"></div><div class="skeleton skeleton-title"></div><div class="skeleton skeleton-text"></div></div>
-            <div class="card"><div class="skeleton skeleton-img"></div><div class="skeleton skeleton-title"></div><div class="skeleton skeleton-text"></div></div>
-            <div class="card"><div class="skeleton skeleton-img"></div><div class="skeleton skeleton-title"></div><div class="skeleton skeleton-text"></div></div>
-            <div class="card"><div class="skeleton skeleton-img"></div><div class="skeleton skeleton-title"></div><div class="skeleton skeleton-text"></div></div>
-          </div>
+          ${renderSortBar(f, filtered.length)}
+          ${filtered.length
+            ? `<div class="grid grid--products">${filtered.map(productCard).join('')}</div>`
+            : `<div class="empty"><div class="empty__icon">🔍</div>Ничего не найдено<div style="margin-top:14px"><button class="btn btn--sm" onclick="Market.resetFilters()">Сбросить фильтры</button></div></div>`
+          }
         </div>
       </div>
     `;
-
-    setTimeout(() => {
-      const f = State.filters;
-      const allApproved = State.products.filter(p => p.status === 'approved');
-      const filtered = applyFilters(allApproved, f);
-
-      app.innerHTML = `
-        <h1>Маркет</h1>
-        <p class="muted" style="margin-bottom:24px">Всего ${allApproved.length} товаров · найдено ${filtered.length}</p>
-
-        <div class="market-layout">
-          <aside class="market-filters">
-            ${renderFilters(f)}
-          </aside>
-          <div class="market-main">
-            ${renderSortBar(f, filtered.length)}
-            ${filtered.length
-              ? `<div class="grid grid--products">${filtered.map(productCard).join('')}</div>`
-              : `<div class="empty"><div class="empty__icon">🔍</div>Ничего не найдено<div style="margin-top:14px"><button class="btn btn--sm" onclick="Market.resetFilters()">Сбросить фильтры</button></div></div>`
-            }
-          </div>
-        </div>
-      `;
-    }, 150);
   };
 
   const renderFilters = (f) => {
     const catCounts = {};
     CATEGORIES.forEach(c => catCounts[c.id] = 0);
-    State.products.filter(p => p.status === 'approved').forEach(p => {
+    State.products.filter(p => p.status === 'approved' && (p.stock === undefined || p.stock === 999999 || p.stock > 0)).forEach(p => {
       const g = State.getGame(p.gameId);
       if(g) catCounts[g.cat] = (catCounts[g.cat] || 0) + 1;
     });
@@ -225,41 +201,27 @@ const Market = (() => {
 
   const setFilter = (key, value) => {
     State.filters[key] = value;
-    rerender();
+    const app = document.getElementById('app');
+    if (app) renderMarket(app);
   };
 
   const setFilterDebounced = Utils.debounce((key, value) => {
     State.filters[key] = value;
-    rerender();
+    const app = document.getElementById('app');
+    if (app) renderMarket(app);
   }, 300);
 
   const resetFilters = () => {
     State.resetFilters();
-    rerender();
-  };
-
-  const rerender = () => {
     const app = document.getElementById('app');
-    if(app && State.lastPage === 'market') renderMarket(app);
+    if (app) renderMarket(app);
   };
 
   const toggleFav = (pid) => {
     if(!State.user){ toast('Войдите', 'error'); Router.go('auth'); return; }
-    
     const added = State.toggleFavorite(pid);
     toast(added ? 'Добавлено в избранное' : 'Удалено из избранного', 'success');
-    
-    Router.updateHeader();
-
-    if (State.lastPage === 'favorites') {
-      const app = document.getElementById('app');
-      if (app && window.Favorites) Favorites.render(app);
-    } else if (State.lastPage === 'history') {
-      const app = document.getElementById('app');
-      if (app && window.History) History.render(app);
-    } else {
-      Router.go(State.lastPage, State.lastParams, true);
-    }
+    Router.go(State.lastPage, State.lastParams, true);
   };
 
   return { productCard, renderMarket, applyFilters, setFilter, setFilterDebounced, resetFilters, toggleFav };

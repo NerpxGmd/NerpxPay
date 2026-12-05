@@ -1,5 +1,5 @@
 /* ============================================================
-   NERXPAY — Управление играми (с картинками)
+   NERXPAY — Управление играми (с картинками по ссылке)
    ============================================================ */
 
 const AdminGames = (() => {
@@ -16,8 +16,8 @@ const AdminGames = (() => {
           <input id="gName" placeholder="Например: Palworld">
         </div>
         <div class="form-row">
-          <label>Иконка (эмодзи)</label>
-          <input id="gIcon" placeholder="🐲" maxlength="4">
+          <label>Ссылка на картинку (URL)</label>
+          <input id="gImg" placeholder="https://example.com/image.png">
         </div>
         <div class="form-row">
           <label>Категория</label>
@@ -61,7 +61,7 @@ const AdminGames = (() => {
       return `
         <div class="admin-row game-row" data-name="${Utils.esc(g.name.toLowerCase())}">
           
-          <!-- КАРТИНКА ИЛИ ЗАГЛУШКА -->
+          <!-- КАРТИНКА ИЛИ БУКВА -->
           <div style="width:32px; height:32px; border-radius:8px; overflow:hidden; flex-shrink:0; background:var(--bg-3); display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:bold; color:var(--accent-2);">
             ${imgUrl 
               ? `<img src="${imgUrl}" style="width:100%;height:100%;object-fit:cover;" onerror="this.style.display='none';this.parentNode.innerText='${g.name ? g.name.substring(0,2).toUpperCase() : '🎮'}'; ">`
@@ -95,7 +95,7 @@ const AdminGames = (() => {
 
   const addGame = () => {
     const name = document.getElementById('gName').value.trim();
-    const icon = document.getElementById('gIcon').value.trim() || '🎮';
+    const img = document.getElementById('gImg').value.trim(); // Берем ссылку
     const cat = document.getElementById('gCat').value;
     const popularity = parseInt(document.getElementById('gPop').value) || 50;
 
@@ -104,7 +104,8 @@ const AdminGames = (() => {
 
     const id = name.toLowerCase().replace(/[^a-z0-9]/g, '') + '_' + Date.now().toString(36).slice(-4);
 
-    State.addGame({id, name, icon, cat, popularity});
+    // Сохраняем ссылку в поле img, а в icon пишем первую букву
+    State.addGame({id, name, img: img, icon: name.charAt(0).toUpperCase(), cat, popularity});
     toast('Игра добавлена', 'success');
     render(document.getElementById('adminContent'));
   };

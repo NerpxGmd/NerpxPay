@@ -5,7 +5,6 @@
 const CloudDB = (() => {
   const DB_NAME = 'nerpxpay_cloud_db';
 
-  // Ждем, пока Firebase загрузится
   const waitForFirebase = () => {
     return new Promise((resolve) => {
       if (window.FirebaseDB && window.FirebaseDB.db) {
@@ -21,7 +20,6 @@ const CloudDB = (() => {
     });
   };
 
-  // Чтение всей базы из облака (одним документом)
   const read = async () => {
     const { db, doc, getDoc } = await waitForFirebase();
     const docRef = doc(db, 'nerxpay', 'main');
@@ -30,24 +28,24 @@ const CloudDB = (() => {
     if (docSnap.exists()) {
       return docSnap.data();
     } else {
-      // Если базы нет, возвращаем пустую структуру
       return {
         users: [], products: [], orders: [], reviews: [], chats: {},
         favorites: {}, notifications: {}, promos: [], transactions: [],
-        games: [], session: null, version: 1
+        games: [], version: 1
+        // ВАЖНО: поля session здесь больше нет
       };
     }
   };
 
-  // Запись всей базы в облако
   const write = async (data) => {
     const { db, doc, setDoc } = await waitForFirebase();
     const docRef = doc(db, 'nerxpay', 'main');
+    // Удаляем session, если оно вдруг там оказалось, перед записью
+    if (data.session) delete data.session;
     await setDoc(docRef, data);
     return true;
   };
 
-  // Обновление конкретной таблицы
   const updateTable = async (tableName, data) => {
     const db = await read();
     db[tableName] = data;

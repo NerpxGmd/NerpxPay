@@ -1,22 +1,36 @@
 /* ============================================================
-   NERXPAY — Чат
+   NERXPAY — Чат (с автоматическим диалогом админа)
    ============================================================ */
 
 const Chat = (() => {
 
-  /* ---------- Список чатов ---------- */
   const renderChats = (app) => {
     const u = State.user;
     if(!u){ Router.go('auth'); return; }
+
+    // Находим администратора
+    const admin = State.users.find(x => x.role === 'admin');
+    let adminChatExists = false;
 
     const chats = Object.entries(State.chats)
       .filter(([key]) => key.includes(u.login))
       .map(([key, msgs]) => {
         const other = key.split('|').find(x => x !== u.login);
+        if (other === admin?.login) adminChatExists = true;
         const last = msgs[msgs.length - 1];
         return {other, last, key, count: msgs.length};
       })
       .sort((a, b) => (b.last?.date || 0) - (a.last?.date || 0));
+
+    // Если чата с админом еще нет в списке, добавляем его принудительно
+    if (admin && !adminChatExists && u.login !== admin.login) {
+      chats.unshift({ 
+        other: admin.login, 
+        last: { text: 'Техподдержка NerpxPay. Напишите нам, если возникнут вопросы!', date: Date.now() }, 
+        key: 'admin_chat', 
+        count: 0 
+      });
+    }
 
     app.innerHTML = `
       <h1>Чаты</h1>
@@ -24,9 +38,9 @@ const Chat = (() => {
 
       ${chats.length ? chats.map(c => `
         <div class="chat-preview" onclick="Router.go('chat',{user:'${Utils.esc(c.other)}'})">
-          <div class="chat-preview__avatar">${Utils.avatarLetter(c.other)}</div>
+          <div class="chat-preview__avatar" style="${c.other === admin?.login ? 'background:linear-gradient(135deg,#ff5c6c,#ffb547);' : ''}">${Utils.avatarLetter(c.other)}</div>
           <div class="chat-preview__body">
-            <div class="chat-preview__name">${Utils.esc(c.other)}</div>
+            <div class="chat-preview__name">${Utils.esc(c.other)} ${c.other === admin?.login ? '<span class="badge badge--red" style="margin-left:6px">Поддержка</span>' : ''}</div>
             <div class="chat-preview__last">${Utils.esc((c.last?.text || '').slice(0, 80))}</div>
           </div>
           <div class="chat-preview__time">${c.last ? Utils.timeAgo(c.last.date) : ''}</div>
@@ -35,7 +49,6 @@ const Chat = (() => {
     `;
   };
 
-  /* ---------- Открытие чата с юзером ---------- */
   const renderChat = (app, params) => {
     const u = State.user;
     if(!u){ Router.go('auth'); return; }
@@ -51,9 +64,9 @@ const Chat = (() => {
 
       <div class="chat-page">
         <div class="chat-page__header">
-          <div class="chat-preview__avatar">${Utils.avatarLetter(other)}</div>
+          <div class="chat-preview__avatar" style="${other === 'admin' ? 'background:linear-gradient(135deg,#ff5c6c,#ffb547);' : ''}">${Utils.avatarLetter(other)}</div>
           <div style="flex:1">
-            <div style="font-weight:700">${Utils.esc(other)}</div>
+            <div style="font-weight:700">${Utils.esc(other)} ${other === 'admin' ? '<span class="badge badge--red">Поддержка</span>' : ''}</div>
             <div class="muted" style="font-size:12px">${isSellerOnline(other) ? '🟢 Онлайн' : '⚫ Оффлайн'}</div>
           </div>
           <button class="btn btn--sm btn--ghost" onclick="Router.go('profile',{login:'${Utils.esc(other)}'})">Профиль</button>
@@ -108,7 +121,6 @@ const Chat = (() => {
     State.chats[key].push({from: u.login, text, date: Date.now()});
     State.save();
 
-    // Уведомление получателю
     const otherUser = State.getUser(other);
     if(otherUser){
       Notifications.push(otherUser.id, {

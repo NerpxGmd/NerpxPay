@@ -1,5 +1,5 @@
 /* ============================================================
-   NERXPAY — Страница товара (с галереей)
+   NERXPAY — Страница товара (с реальными отзывами и вкладками)
    ============================================================ */
 
 Router.register('product', {
@@ -26,19 +26,32 @@ Router.register('product', {
     const g = State.getGame(p.gameId) || {name:'?', icon:'🎮'};
     const type = PRODUCT_TYPES_MAP[p.type] || {icon:'📦', name:'Товар'};
     const sellerUser = State.getUser(p.seller);
-    const reviews = State.getReviews(p.seller);
-    const avg = State.avgRating(p.seller);
     const online = isSellerOnline(p.seller);
     const isFav = State.isFavorite(p.id);
     const isOwn = State.user && State.user.login === p.seller;
     const canBuy = State.user && !isOwn && p.status === 'approved';
+
+    // РЕАЛЬНЫЕ ОТЗЫВЫ О ТОВАРЕ И ПРОДАВЦЕ
+    const allReviews = State.getReviews(p.seller);
+    // В демо-версии мы не храним отзывы на товар, поэтому фильтруем по productId, если он есть
+    const productReviews = allReviews.filter(r => r.productId === p.id);
+    const sellerReviews = allReviews.filter(r => !r.productId);
+
+    // Рейтинг товара (на основе реальных отзывов, если нет — 0)
+    const productRating = productReviews.length 
+      ? (productReviews.reduce((s, r) => s + r.rating, 0) / productReviews.length).toFixed(1)
+      : '0.0';
+    
+    // Рейтинг продавца
+    const sellerRating = sellerReviews.length
+      ? (sellerReviews.reduce((s, r) => s + r.rating, 0) / sellerReviews.length).toFixed(1)
+      : '0.0';
 
     let imgUrl = g.img;
     if (!imgUrl && g.appid) {
       imgUrl = `https://cdn.cloudflare.steamstatic.com/steam/apps/${g.appid}/library_600x900.jpg`;
     }
 
-    // Галерея скриншотов (если есть)
     let galleryHtml = '';
     if (p.images && p.images.length > 0) {
       galleryHtml = `
@@ -75,6 +88,19 @@ Router.register('product', {
               </div>
               <h1 style="margin-bottom:10px">${Utils.esc(p.title)}</h1>
               <div class="muted">👁 ${p.views || 0} просмотров · ${Utils.formatDate(p.createdAt)}</div>
+              
+              <!-- РЕЙТИНГИ -->
+              <div style="display:flex; gap:20px; margin-top:12px; background:var(--bg-3); padding:10px 14px; border-radius:10px; display:inline-flex; flex-wrap:wrap;">
+                <div style="display:flex; align-items:center; gap:6px;">
+                  <span style="font-weight:700; color:var(--gold); font-size:16px;">★ ${productRating}</span>
+                  <span class="muted" style="font-size:12px;">оценка товара</span>
+                </div>
+                <div style="width:1px; background:var(--border);"></div>
+                <div style="display:flex; align-items:center; gap:6px;">
+                  <span style="font-weight:700; color:var(--gold); font-size:16px;">★ ${sellerRating}</span>
+                  <span class="muted" style="font-size:12px;">оценка продавца</span>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -86,10 +112,20 @@ Router.register('product', {
           </div>
 
           ${galleryHtml}
-
           ${renderInstructions(p.type)}
-          ${sellerUser ? renderSellerBlock(p, sellerUser, reviews, avg, online) : ''}
-          ${reviews.length ? renderReviewsPreview(p.seller, reviews) : ''}
+          ${sellerUser ? renderSellerBlock(p, sellerUser, sellerReviews, sellerRating, online) : ''}
+          
+          <!-- БЛОК ОТЗЫВОВ С ВКЛАДКАМИ -->
+          <div class="card card--flat" style="margin-bottom:16px">
+            <div style="display:flex; gap:8px; margin-bottom:16px; border-bottom:1px solid var(--border); padding-bottom:12px;">
+              <button class="btn btn--sm btn--ghost active-tab" id="tabReviewsProduct" onclick="ProductPage.switchReviewTab('product', '${p.id}')" style="border-radius:6px;">Отзывы товара (${productReviews.length})</button>
+              <button class="btn btn--sm btn--ghost" id="tabReviewsSeller" onclick="ProductPage.switchReviewTab('seller', '${p.id}')" style="border-radius:6px;">Отзывы продавца (${sellerReviews.length})</button>
+            </div>
+            
+            <div id="reviewsContent">
+              <!-- Сюда рендерятся отзывы -->
+            </div>
+          </div>
         </div>
 
         <div class="product-page__side">
@@ -118,13 +154,16 @@ Router.register('product', {
             <div class="card" style="text-align:center">
               <div style="width:60px;height:60px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700;margin:0 auto 10px">${Utils.avatarLetter(p.seller)}</div>
               <div style="font-weight:700;margin-bottom:4px">${Utils.esc(p.seller)}</div>
-              <div class="muted" style="font-size:13px">${online ? '🟢 Онлайн' : '⚫ Оффлайн'} · ⭐ ${avg || '—'} · ${sellerUser.dealsCount || 0} сделок</div>
+              <div class="muted" style="font-size:13px">${online ? '🟢 Онлайн' : '⚫ Оффлайн'} · ⭐ ${sellerRating} · ${sellerUser.dealsCount || 0} сделок</div>
               <button class="btn btn--sm btn--ghost btn--block" style="margin-top:10px" onclick="Router.go('profile',{login:'${Utils.esc(p.seller)}'})">Профиль</button>
             </div>
           ` : ''}
         </div>
       </div>
     `;
+
+    // Инициализируем вкладку отзывов (по умолчанию - товар)
+    ProductPage.switchReviewTab('product', p.id);
   }
 });
 
@@ -158,25 +197,7 @@ function renderSellerBlock(p, sellerUser, reviews, avg, online){
   `;
 }
 
-function renderReviewsPreview(seller, reviews){
-  return `
-    <div class="card card--flat" style="margin-bottom:16px">
-      <div class="card__title">⭐ Последние отзывы (${reviews.length})</div>
-      ${reviews.slice(0, 3).map(r => `
-        <div style="padding:10px 0;border-bottom:1px solid var(--border)">
-          <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px">
-            <b>${Utils.esc(r.author)}</b>
-            <span class="badge badge--gold">${'⭐'.repeat(r.rating)}</span>
-          </div>
-          <p class="muted" style="margin-top:6px">${Utils.esc(r.text)}</p>
-          <div class="muted" style="font-size:11px;margin-top:4px">${Utils.timeAgo(r.date)}</div>
-        </div>
-      `).join('')}
-      <button class="btn btn--sm btn--ghost btn--block" style="margin-top:10px" onclick="Router.go('reviews',{seller:'${Utils.esc(seller)}'})">Все отзывы →</button>
-    </div>
-  `;
-}
-
+// Логика вкладок отзывов
 const ProductPage = {
   report: (productId) => {
     if(!State.user){ toast('Войдите', 'error'); Router.go('auth'); return; }
@@ -187,6 +208,50 @@ const ProductPage = {
       });
       toast('Жалоба отправлена модератору', 'success');
     });
+  },
+
+  switchReviewTab: (tab, productId) => {
+    const p = State.getProduct(productId);
+    if(!p) return;
+
+    const allReviews = State.getReviews(p.seller);
+    let list = [];
+    
+    if (tab === 'product') {
+      list = allReviews.filter(r => r.productId === p.id);
+    } else {
+      list = allReviews.filter(r => !r.productId);
+    }
+
+    // Переключение активной кнопки
+    const btnProduct = document.getElementById('tabReviewsProduct');
+    const btnSeller = document.getElementById('tabReviewsSeller');
+    
+    if (btnProduct) btnProduct.style.background = tab === 'product' ? 'var(--accent-soft)' : 'transparent';
+    if (btnSeller) btnSeller.style.background = tab === 'seller' ? 'var(--accent-soft)' : 'transparent';
+    
+    if (btnProduct) btnProduct.style.color = tab === 'product' ? 'var(--accent-2)' : 'var(--text-2)';
+    if (btnSeller) btnSeller.style.color = tab === 'seller' ? 'var(--accent-2)' : 'var(--text-2)';
+
+    // Рендер контента
+    const container = document.getElementById('reviewsContent');
+    if(!container) return;
+
+    if (!list.length) {
+      container.innerHTML = `<div class="muted" style="text-align:center; padding:20px;">У этого ${tab === 'product' ? 'товара' : 'продавца'} пока нет отзывов</div>`;
+      return;
+    }
+
+    container.innerHTML = list.map(r => `
+      <div style="padding:12px 0;border-bottom:1px solid var(--border)">
+        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px; margin-bottom:4px;">
+          <b>${Utils.esc(r.author)}</b>
+          <span class="badge badge--gold">${'⭐'.repeat(r.rating)}</span>
+        </div>
+        <p class="muted" style="font-size:14px;">${Utils.esc(r.text)}</p>
+        <div class="muted" style="font-size:11px;margin-top:6px">${Utils.timeAgo(r.date)}</div>
+      </div>
+    `).join('');
   }
 };
 

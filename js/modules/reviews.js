@@ -1,10 +1,9 @@
 /* ============================================================
-   NERXPAY — Отзывы
+   NERXPAY — Отзывы (с привязкой к товару)
    ============================================================ */
 
 const Reviews = (() => {
 
-  /* ---------- Страница отзывов продавца ---------- */
   const render = (app, params) => {
     const seller = params.seller;
     if(!seller){ Router.go('home'); return; }
@@ -54,11 +53,11 @@ const Reviews = (() => {
         </div>
         <p style="line-height:1.6">${Utils.esc(r.text)}</p>
         ${r.orderId ? `<div class="muted" style="font-size:12px;margin-top:6px">Заказ #${r.orderId.slice(-6)}</div>` : ''}
+        ${r.productId ? `<div class="muted" style="font-size:12px;margin-top:2px">Товар ID: ${r.productId.slice(-6)}</div>` : ''}
       </div>
     `;
   };
 
-  /* ---------- Оставить отзыв ---------- */
   const leaveFor = (orderId) => {
     const u = State.user;
     if(!u) return;
@@ -101,7 +100,7 @@ const Reviews = (() => {
   let currentRating = 5;
   const setRating = (n) => {
     currentRating = n;
-    $$('#starPicker span').forEach((s, i) => {
+    document.querySelectorAll('#starPicker span').forEach((s, i) => {
       s.style.color = i < n ? 'var(--gold)' : 'var(--text-3)';
     });
   };
@@ -113,6 +112,7 @@ const Reviews = (() => {
     if(!text || text.length < 5){ toast('Отзыв слишком короткий', 'error'); return; }
     if(!o) return;
 
+    // СОЗДАЕМ ОТЗЫВ С ПРИВЯЗКОЙ К ТОВАРУ
     State.addReview({
       id: Utils.uid('r_'),
       seller: o.seller,
@@ -120,11 +120,12 @@ const Reviews = (() => {
       authorId: u.id,
       text,
       rating: currentRating,
-      orderId,
+      orderId: orderId,
+      productId: o.productId, // <-- ВАЖНО: сохраняем ID товара
       date: Date.now(),
     });
 
-    Notifications.push(o.buyerId === u.id ? State.getUser(o.seller)?.id : u.id, {
+    Notifications.push(State.getUser(o.seller)?.id, {
       type: 'review',
       title: 'Новый отзыв',
       text: `${u.login} оценил вас на ${currentRating}★`,
