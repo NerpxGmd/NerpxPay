@@ -168,14 +168,13 @@ const Escrow = (() => {
         Notifications.push(seller.id, { type: 'money', title: 'Деньги зачислены', text: `+${Utils.formatPrice(net)} за заказ.` });
       }
 
-      // Уведомление покупателю с просьбой оставить отзыв (и указываем ID товара в тексте)
-      Notifications.push(o.buyerId, { 
-        type: 'review', 
-        title: 'Оставьте отзыв', 
-        text: `Поделитесь впечатлением о товаре «${o.productTitle}» и продавце ${o.seller}.` 
-      });
-      
       toast('Получение подтверждено. Спасибо!', 'success');
+      
+      // Открываем окно отзыва
+      setTimeout(() => {
+        Reviews.openReviewModal(orderId);
+      }, 500); // Небольшая задержка для плавности
+      
       Router.go('orders');
     });
   };

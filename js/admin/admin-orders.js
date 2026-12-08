@@ -1,5 +1,5 @@
 /* ============================================================
-   NERXPAY — Все заказы + разбор споров
+   NERXPAY — Все заказы (с аватарками)
    ============================================================ */
 
 const AdminOrders = (() => {
@@ -35,18 +35,45 @@ const AdminOrders = (() => {
 
   const orderCard = (o) => {
     const st = ORDER_STATUS[o.status] || {name: o.status, badge: 'accent'};
-    const g = State.getGame(o.gameId) || {icon:'❓'};
+    const g = State.getGame(o.gameId) || {name:'Game'};
+    
+    let imgUrl = g.img;
+    if (!imgUrl && g.appid) {
+      imgUrl = `https://cdn.cloudflare.steamstatic.com/steam/apps/${g.appid}/library_600x900.jpg`;
+    }
+
+    // Аватарки участников
+    const buyer = State.getUser(o.buyer);
+    const seller = State.getUser(o.seller);
+    
+    const buyerAvatar = buyer?.customAvatar 
+      ? `<div style="width:24px; height:24px; border-radius:50%; background-image:url('${buyer.customAvatar}'); background-size:cover;"></div>`
+      : `<div style="width:24px; height:24px; border-radius:50%; background:linear-gradient(135deg,var(--accent),var(--accent-2)); display:flex; align-items:center; justify-content:center; font-size:10px; color:#fff; font-weight:700;">${Utils.avatarLetter(o.buyer)}</div>`;
+
+    const sellerAvatar = seller?.customAvatar 
+      ? `<div style="width:24px; height:24px; border-radius:50%; background-image:url('${seller.customAvatar}'); background-size:cover;"></div>`
+      : `<div style="width:24px; height:24px; border-radius:50%; background:linear-gradient(135deg,var(--accent),var(--accent-2)); display:flex; align-items:center; justify-content:center; font-size:10px; color:#fff; font-weight:700;">${Utils.avatarLetter(o.seller)}</div>`;
+
     return `
       <div class="card" style="margin-bottom:12px">
         <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
           <div style="flex:1;min-width:200px">
-            <div style="font-weight:700;margin-bottom:4px">${g.icon} ${Utils.esc(o.productTitle)}</div>
+            <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">
+              <div style="width:32px; height:32px; border-radius:8px; overflow:hidden; flex-shrink:0; background:var(--bg-3); display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:bold; color:var(--accent-2);">
+                ${imgUrl 
+                  ? `<img src="${imgUrl}" style="width:100%;height:100%;object-fit:cover;" onerror="this.style.display='none';this.parentNode.innerText='${g.name ? g.name.substring(0,2).toUpperCase() : '🎮'}'; ">`
+                  : (g.name ? g.name.substring(0,2).toUpperCase() : '🎮')
+                }
+              </div>
+              <div style="font-weight:700;">${Utils.esc(o.productTitle)}</div>
+            </div>
+            
             <div class="muted" style="font-size:13px">
               #${o.id.slice(-8)} · ${Utils.formatDate(o.createdAt)}
             </div>
-            <div class="muted" style="font-size:13px;margin-top:6px">
-              Покупатель: <b style="color:var(--text)">${Utils.esc(o.buyer)}</b> →
-              Продавец: <b style="color:var(--text)">${Utils.esc(o.seller)}</b>
+            <div class="muted" style="font-size:13px;margin-top:6px; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              Покупатель: ${buyerAvatar} <b style="color:var(--text)">${Utils.esc(o.buyer)}</b> →
+              Продавец: ${sellerAvatar} <b style="color:var(--text)">${Utils.esc(o.seller)}</b>
             </div>
           </div>
           <div style="text-align:right">
@@ -92,11 +119,7 @@ const AdminOrders = (() => {
           const buyer = State.users.find(u => u.id === o.buyerId);
           if(buyer){
             State.updateUser(buyer.id, {balance: buyer.balance + o.price});
-            State.addTransaction({
-              userId: buyer.id, type: 'refund', amount: o.price,
-              description: `Спор разрешён в вашу пользу`,
-              orderId: o.id,
-            });
+            State.addTransaction({ userId: buyer.id, type: 'refund', amount: o.price, description: `Спор разрешён в вашу пользу`, orderId: o.id });
           }
           o.status = 'refunded';
         } else {
@@ -105,11 +128,7 @@ const AdminOrders = (() => {
             const fee = Math.round(o.price * 0.05);
             const net = o.price - fee;
             State.updateUser(seller.id, {balance: seller.balance + net, dealsCount: (seller.dealsCount||0)+1});
-            State.addTransaction({
-              userId: seller.id, type: 'sale', amount: net,
-              description: `Спор решён в вашу пользу (комиссия ${fee}₽)`,
-              orderId: o.id,
-            });
+            State.addTransaction({ userId: seller.id, type: 'sale', amount: net, description: `Спор решён в вашу пользу`, orderId: o.id });
           }
           o.status = 'completed';
         }
@@ -117,8 +136,7 @@ const AdminOrders = (() => {
         State.updateOrder(id, o);
 
         Notifications.push(o.buyerId, {
-          type: 'warning',
-          title: 'Спор разрешён',
+          type: 'warning', title: 'Спор разрешён',
           text: side === 'buyer' ? 'Возврат средств выполнен.' : 'Спор решён в пользу продавца.',
         });
 
@@ -136,11 +154,7 @@ const AdminOrders = (() => {
       const buyer = State.users.find(u => u.id === o.buyerId);
       if(buyer){
         State.updateUser(buyer.id, {balance: buyer.balance + o.price});
-        State.addTransaction({
-          userId: buyer.id, type: 'refund', amount: o.price,
-          description: `Отмена заказа админом`,
-          orderId: o.id,
-        });
+        State.addTransaction({ userId: buyer.id, type: 'refund', amount: o.price, description: `Отмена заказа админом`, orderId: o.id });
       }
       o.status = 'cancelled';
       State.updateOrder(id, o);

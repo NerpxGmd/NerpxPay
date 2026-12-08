@@ -1,5 +1,5 @@
 /* ============================================================
-   NERXPAY — Управление пользователями (с IP)
+   NERXPAY — Управление пользователями (с аватарками)
    ============================================================ */
 
 const AdminUsers = (() => {
@@ -48,9 +48,15 @@ const AdminUsers = (() => {
   const userRow = (u) => {
     const isAdmin = u.role === 'admin';
     const isBanned = u.banned;
+    
+    // АВАТАРКА В АДМИНКЕ
+    const avatarHtml = u.customAvatar 
+      ? `<div style="width:40px; height:40px; border-radius:50%; background-image:url('${u.customAvatar}'); background-size:cover; flex-shrink:0;"></div>`
+      : `<div style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0">${Utils.avatarLetter(u.login)}</div>`;
+
     return `
       <div class="admin-row">
-        <div style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0">${Utils.avatarLetter(u.login)}</div>
+        ${avatarHtml}
         <div class="admin-row__main">
           <div style="font-weight:600">
             ${Utils.esc(u.login)}
@@ -58,11 +64,8 @@ const AdminUsers = (() => {
             ${isBanned ? '<span class="badge badge--red" style="margin-left:6px">BANNED</span>' : ''}
             ${u.verified ? '<span class="badge badge--gold" style="margin-left:6px">✓</span>' : ''}
           </div>
-          <div class="muted" style="font-size:12px; margin-bottom:4px;">
+          <div class="muted" style="font-size:12px">
             ${Utils.esc(u.email || 'без email')} · ${Utils.formatMoney(u.balance)}₽ · ${u.dealsCount||0} сделок · ${Utils.formatDate(u.createdAt, false)}
-          </div>
-          <div style="color:var(--gold); font-size:11px; font-weight:600;">
-            🌐 IP: ${u.lastIP || 'Неизвестно'}
           </div>
         </div>
         <div class="admin-row__actions">
@@ -87,11 +90,17 @@ const AdminUsers = (() => {
       (val) => {
         val = val.trim();
         let newBal;
-        if(val.startsWith('+') || val.startsWith('-')){ newBal = u.balance + parseInt(val); }
-        else { newBal = parseInt(val); }
+        if(val.startsWith('+') || val.startsWith('-')){
+          newBal = u.balance + parseInt(val);
+        } else {
+          newBal = parseInt(val);
+        }
         if(isNaN(newBal) || newBal < 0){ toast('Некорректное значение', 'error'); return; }
         State.updateUser(id, {balance: newBal});
-        State.addTransaction({ userId: id, type: 'deposit', amount: newBal - u.balance, description: 'Корректировка администратором' });
+        State.addTransaction({
+          userId: id, type: 'deposit', amount: newBal - u.balance,
+          description: 'Корректировка администратором',
+        });
         toast(`Баланс ${u.login}: ${Utils.formatMoney(newBal)}₽`, 'success');
         render(document.getElementById('adminContent'));
       },
@@ -149,7 +158,7 @@ const AdminUsers = (() => {
     if(State.findUser(login)){ toast('Логин занят', 'error'); return; }
     State.users.push({
       id: Utils.uid('u_'), login, pass: DB.hashPass(pass), role, balance,
-      email: '', createdAt: Date.now(), banned: false, verified: false, dealsCount: 0, lastIP: 'Неизвестно'
+      email: '', createdAt: Date.now(), banned: false, verified: false, dealsCount: 0,
     });
     State.save();
     Utils.closeModal();

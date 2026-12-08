@@ -1,5 +1,5 @@
 /* ============================================================
-   NERXPAY — Отзывы (с привязкой к товару)
+   NERXPAY — Отзывы (двухэтапная форма)
    ============================================================ */
 
 const Reviews = (() => {
@@ -53,12 +53,21 @@ const Reviews = (() => {
         </div>
         <p style="line-height:1.6">${Utils.esc(r.text)}</p>
         ${r.orderId ? `<div class="muted" style="font-size:12px;margin-top:6px">Заказ #${r.orderId.slice(-6)}</div>` : ''}
-        ${r.productId ? `<div class="muted" style="font-size:12px;margin-top:2px">Товар ID: ${r.productId.slice(-6)}</div>` : ''}
       </div>
     `;
   };
 
-  const leaveFor = (orderId) => {
+  // --- ДВУХЭТАПНАЯ ФОРМА ОТЗЫВА ---
+  let currentOrderId = null;
+  let productRating = 5;
+  let productText = '';
+  let sellerRating = 5;
+  let sellerText = '';
+  let currentStep = 1;
+  let productSkipped = false;
+  let sellerSkipped = false;
+
+  const openReviewModal = (orderId) => {
     const u = State.user;
     if(!u) return;
     const o = State.getOrder(orderId);
@@ -67,76 +76,177 @@ const Reviews = (() => {
       return;
     }
     if(State.reviews.find(r => r.orderId === orderId && r.author === u.login)){
-      toast('Вы уже оставили отзыв', 'error');
+      toast('Вы уже сделали отзыв', 'error');
       return;
     }
 
-    Utils.openModal(`
-      <h3 style="margin-bottom:14px">⭐ Оставить отзыв</h3>
-      <p class="muted" style="font-size:13px;margin-bottom:14px">Продавец: <b style="color:var(--text)">${Utils.esc(o.seller)}</b><br>Товар: ${Utils.esc(o.productTitle)}</p>
+    currentOrderId = orderId;
+    currentStep = 1;
+    productRating = 5;
+    productText = '';
+    sellerRating = 5;
+    sellerText = '';
+    productSkipped = false;
+    sellerSkipped = false;
 
-      <div class="form-row">
-        <label>Оценка</label>
-        <div id="starPicker" style="display:flex;gap:6px;font-size:28px;cursor:pointer">
-          ${[1,2,3,4,5].map(n => `<span data-val="${n}" onclick="Reviews.setRating(${n})" style="color:var(--text-3)">★</span>`).join('')}
-        </div>
-      </div>
-
-      <div class="form-row">
-        <label>Отзыв</label>
-        <textarea id="rvText" rows="4" placeholder="Расскажите о сделке..."></textarea>
-      </div>
-
-      <div style="display:flex;gap:8px;justify-content:flex-end">
-        <button class="btn" onclick="Utils.closeModal()">Отмена</button>
-        <button class="btn btn--primary" onclick="Reviews.submit('${orderId}')">Отправить</button>
-      </div>
-    `);
-
-    currentRating = 5;
-    setRating(5);
+    renderStep();
   };
 
-  let currentRating = 5;
-  const setRating = (n) => {
-    currentRating = n;
-    document.querySelectorAll('#starPicker span').forEach((s, i) => {
+  const renderStep = () => {
+    const o = State.getOrder(currentOrderId);
+    if(!o) return;
+
+    let content = '';
+    let title = '';
+
+    if (currentStep === 1) {
+      title = 'Шаг 1: Отзыв о товаре';
+      content = `
+        <p class="muted" style="font-size:13px;margin-bottom:14px">Товар: <b style="color:var(--text)">${Utils.esc(o.productTitle)}</b></p>
+        <div class="form-row">
+          <label>Оценка товара</label>
+          <div id="starPickerProduct" style="display:flex;gap:6px;font-size:28px;cursor:pointer">
+            ${[1,2,3,4,5].map(n => `<span data-val="${n}" onclick="Reviews.setProductRating(${n})" style="color:${n <= productRating ? 'var(--gold)' : 'var(--text-3)'}">★</span>`).join('')}
+          </div>
+        </div>
+        <div class="form-row">
+          <label>Отзыв о товаре</label>
+          <textarea id="rvProductText" rows="3" placeholder="Что понравилось или не понравилось в товаре?">${productText}</textarea>
+        </div>
+      `;
+    } else if (currentStep === 2) {
+      title = 'Шаг 2: Отзыв о продавце';
+      content = `
+        <p class="muted" style="font-size:13px;margin-bottom:14px">Продавец: <b style="color:var(--text)">${Utils.esc(o.seller)}</b></p>
+        <div class="form-row">
+          <label>Оценка продавца</label>
+          <div id="starPickerSeller" style="display:flex;gap:6px;font-size:28px;cursor:pointer">
+            ${[1,2,3,4,5].map(n => `<span data-val="${n}" onclick="Reviews.setSellerRating(${n})" style="color:${n <= sellerRating ? 'var(--gold)' : 'var(--text-3)'}">★</span>`).join('')}
+          </div>
+        </div>
+        <div class="form-row">
+          <label>Отзыв о продавце</label>
+          <textarea id="rvSellerText" rows="3" placeholder="Как прошла сделка? Быстро ли отвечал продавец?">${sellerText}</textarea>
+        </div>
+      `;
+    }
+
+    Utils.openModal(`
+      <h3 style="margin-bottom:14px">${title}</h3>
+      ${content}
+      <div style="display:flex;gap:8px;justify-content:flex-end; margin-top:20px;">
+        <button class="btn" onclick="Reviews.skipStep()">Пропустить</button>
+        ${currentStep === 1 ? `
+          <button class="btn btn--primary" onclick="Reviews.nextStep()">Далее</button>
+        ` : `
+          <button class="btn btn--green" onclick="Reviews.publish()">Опубликовать</button>
+        `}
+      </div>
+    `);
+  };
+
+  const setProductRating = (n) => {
+    productRating = n;
+    document.querySelectorAll('#starPickerProduct span').forEach((s, i) => {
       s.style.color = i < n ? 'var(--gold)' : 'var(--text-3)';
     });
   };
 
-  const submit = (orderId) => {
+  const setSellerRating = (n) => {
+    sellerRating = n;
+    document.querySelectorAll('#starPickerSeller span').forEach((s, i) => {
+      s.style.color = i < n ? 'var(--gold)' : 'var(--text-3)';
+    });
+  };
+
+  const nextStep = () => {
+    if (currentStep === 1) {
+      productText = document.getElementById('rvProductText')?.value?.trim() || '';
+      productSkipped = false;
+      currentStep = 2;
+      renderStep();
+    }
+  };
+
+  const skipStep = () => {
+    if (currentStep === 1) {
+      productRating = 0;
+      productText = '';
+      productSkipped = true;
+      currentStep = 2;
+      renderStep();
+    } else {
+      sellerRating = 0;
+      sellerText = '';
+      sellerSkipped = true;
+      publish();
+    }
+  };
+
+  const publish = () => {
     const u = State.user;
-    const o = State.getOrder(orderId);
-    const text = document.getElementById('rvText')?.value?.trim();
-    if(!text || text.length < 5){ toast('Отзыв слишком короткий', 'error'); return; }
+    const o = State.getOrder(currentOrderId);
     if(!o) return;
 
-    // СОЗДАЕМ ОТЗЫВ С ПРИВЯЗКОЙ К ТОВАРУ
-    State.addReview({
-      id: Utils.uid('r_'),
-      seller: o.seller,
-      author: u.login,
-      authorId: u.id,
-      text,
-      rating: currentRating,
-      orderId: orderId,
-      productId: o.productId, // <-- ВАЖНО: сохраняем ID товара
-      date: Date.now(),
-    });
+    // Если это второй шаг, берем текст
+    if (currentStep === 2) {
+      sellerText = document.getElementById('rvSellerText')?.value?.trim() || '';
+    }
+
+    // Проверка на пустоту
+    if (productSkipped && sellerSkipped) {
+      toast('Вы пропустили оба отзыва. Заполните хотя бы один.', 'error');
+      // Возвращаем к первому шагу
+      currentStep = 1;
+      productSkipped = false;
+      sellerSkipped = false;
+      productRating = 5;
+      productText = '';
+      renderStep();
+      return;
+    }
+
+    // Отзыв о товаре
+    if (!productSkipped && (productRating > 0 || productText)) {
+      State.addReview({
+        id: Utils.uid('r_'),
+        seller: o.seller,
+        author: u.login,
+        authorId: u.id,
+        text: productText || 'Без комментария',
+        rating: productRating,
+        orderId: currentOrderId,
+        productId: o.productId,
+        date: Date.now(),
+      });
+    }
+
+    // Отзыв о продавце
+    if (!sellerSkipped && (sellerRating > 0 || sellerText)) {
+      State.addReview({
+        id: Utils.uid('r_'),
+        seller: o.seller,
+        author: u.login,
+        authorId: u.id,
+        text: sellerText || 'Без комментария',
+        rating: sellerRating,
+        orderId: currentOrderId,
+        date: Date.now(),
+      });
+    }
 
     Notifications.push(State.getUser(o.seller)?.id, {
       type: 'review',
       title: 'Новый отзыв',
-      text: `${u.login} оценил вас на ${currentRating}★`,
+      text: `${u.login} оставил(а) отзыв о сделке.`,
     });
 
     Utils.closeModal();
     toast('Спасибо за отзыв!', 'success');
-    Router.go('reviews', {seller: o.seller});
+    Router.go('orders');
   };
 
-  return { render, leaveFor, setRating, submit };
+  return { render, openReviewModal, setProductRating, setSellerRating, nextStep, skipStep, publish };
 
 })();
 

@@ -671,3 +671,61 @@
   flex-wrap:wrap;
 }
 .promo-banner:hover{transform:translateY(-2px);box-shadow:0 12px 30px rgba(0,0,0,.3)}
+/* Красивые табы для авторизации */
+.tabs {
+  display: flex;
+  background: var(--bg-3);
+  padding: 4px;
+  border-radius: 12px;
+  gap: 4px;
+}
+
+.tabs__btn {
+  background: transparent;
+  border: none;
+  color: var(--text-2);
+  font-weight: 600;
+  padding: 10px 16px;
+  border-radius: 8px;
+  transition: all 0.2s;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.tabs__btn:hover {
+  color: var(--text);
+}
+
+.tabs__btn.active {
+  background: var(--bg-2);
+  color: var(--text);
+  box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+}
+/* ===== ФОРМА ВЫКЛАДКИ ТОВАРА ===== */
+.type-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  gap: 12px;
+}
+
+.type-card {
+  background: var(--bg-3);
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  user-select: none;
+}
+
+.type-card:hover {
+  border-color: var(--border-2);
+  background: var(--bg-4);
+}
+
+.type-card.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: 0 4px 12px rgba(46, 107, 255, 0.15);
+}

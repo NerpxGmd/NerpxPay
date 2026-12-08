@@ -1,5 +1,5 @@
 /* ============================================================
-   NERXPAY — Страница товара (с реальными отзывами и вкладками)
+   NERXPAY — Страница товара (с кнопкой удаления для админа)
    ============================================================ */
 
 Router.register('product', {
@@ -29,20 +29,16 @@ Router.register('product', {
     const online = isSellerOnline(p.seller);
     const isFav = State.isFavorite(p.id);
     const isOwn = State.user && State.user.login === p.seller;
+    const isAdmin = State.user && State.user.role === 'admin';
     const canBuy = State.user && !isOwn && p.status === 'approved';
 
-    // РЕАЛЬНЫЕ ОТЗЫВЫ О ТОВАРЕ И ПРОДАВЦЕ
+    // Рейтинги
     const allReviews = State.getReviews(p.seller);
-    // В демо-версии мы не храним отзывы на товар, поэтому фильтруем по productId, если он есть
     const productReviews = allReviews.filter(r => r.productId === p.id);
     const sellerReviews = allReviews.filter(r => !r.productId);
-
-    // Рейтинг товара (на основе реальных отзывов, если нет — 0)
     const productRating = productReviews.length 
       ? (productReviews.reduce((s, r) => s + r.rating, 0) / productReviews.length).toFixed(1)
       : '0.0';
-    
-    // Рейтинг продавца
     const sellerRating = sellerReviews.length
       ? (sellerReviews.reduce((s, r) => s + r.rating, 0) / sellerReviews.length).toFixed(1)
       : '0.0';
@@ -87,18 +83,20 @@ Router.register('product', {
                 ${sellerUser?.verified ? '<span class="badge badge--gold">✓ Проверен</span>' : ''}
               </div>
               <h1 style="margin-bottom:10px">${Utils.esc(p.title)}</h1>
+              
+              <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px;">
+                <span class="muted" style="font-size:14px;">Продавец:</span>
+                <b style="color:var(--text); font-size:14px;">${Utils.esc(p.seller)}</b>
+                ${sellerUser?.verified ? '<span class="badge badge--gold" style="padding:1px 4px;font-size:9px;">✓</span>' : ''}
+                <span class="badge badge--gold" style="font-size:12px; padding:2px 6px;">★ ${sellerRating}</span>
+              </div>
+
               <div class="muted">👁 ${p.views || 0} просмотров · ${Utils.formatDate(p.createdAt)}</div>
               
-              <!-- РЕЙТИНГИ -->
               <div style="display:flex; gap:20px; margin-top:12px; background:var(--bg-3); padding:10px 14px; border-radius:10px; display:inline-flex; flex-wrap:wrap;">
                 <div style="display:flex; align-items:center; gap:6px;">
                   <span style="font-weight:700; color:var(--gold); font-size:16px;">★ ${productRating}</span>
                   <span class="muted" style="font-size:12px;">оценка товара</span>
-                </div>
-                <div style="width:1px; background:var(--border);"></div>
-                <div style="display:flex; align-items:center; gap:6px;">
-                  <span style="font-weight:700; color:var(--gold); font-size:16px;">★ ${sellerRating}</span>
-                  <span class="muted" style="font-size:12px;">оценка продавца</span>
                 </div>
               </div>
             </div>
@@ -115,16 +113,12 @@ Router.register('product', {
           ${renderInstructions(p.type)}
           ${sellerUser ? renderSellerBlock(p, sellerUser, sellerReviews, sellerRating, online) : ''}
           
-          <!-- БЛОК ОТЗЫВОВ С ВКЛАДКАМИ -->
           <div class="card card--flat" style="margin-bottom:16px">
             <div style="display:flex; gap:8px; margin-bottom:16px; border-bottom:1px solid var(--border); padding-bottom:12px;">
               <button class="btn btn--sm btn--ghost active-tab" id="tabReviewsProduct" onclick="ProductPage.switchReviewTab('product', '${p.id}')" style="border-radius:6px;">Отзывы товара (${productReviews.length})</button>
               <button class="btn btn--sm btn--ghost" id="tabReviewsSeller" onclick="ProductPage.switchReviewTab('seller', '${p.id}')" style="border-radius:6px;">Отзывы продавца (${sellerReviews.length})</button>
             </div>
-            
-            <div id="reviewsContent">
-              <!-- Сюда рендерятся отзывы -->
-            </div>
+            <div id="reviewsContent"></div>
           </div>
         </div>
 
@@ -142,6 +136,11 @@ Router.register('product', {
             ` : !State.user ? `
               <button class="btn btn--primary btn--block" onclick="Router.go('auth')">Войти для покупки</button>
             ` : `<button class="btn btn--block" disabled>Недоступно</button>`}
+
+            <!-- КНОПКА УДАЛЕНИЯ ДЛЯ АДМИНА -->
+            ${isAdmin ? `
+              <button class="btn btn--red btn--block" style="margin-top:12px" onclick="AdminPanel.deleteProductFromPage('${p.id}')">🗑 Удалить товар (Админ)</button>
+            ` : ''}
 
             <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border);font-size:13px;color:var(--text-2)">
               <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px">🛡️ Безопасная сделка</div>
@@ -162,7 +161,6 @@ Router.register('product', {
       </div>
     `;
 
-    // Инициализируем вкладку отзывов (по умолчанию - товар)
     ProductPage.switchReviewTab('product', p.id);
   }
 });
@@ -197,7 +195,6 @@ function renderSellerBlock(p, sellerUser, reviews, avg, online){
   `;
 }
 
-// Логика вкладок отзывов
 const ProductPage = {
   report: (productId) => {
     if(!State.user){ toast('Войдите', 'error'); Router.go('auth'); return; }
@@ -223,7 +220,6 @@ const ProductPage = {
       list = allReviews.filter(r => !r.productId);
     }
 
-    // Переключение активной кнопки
     const btnProduct = document.getElementById('tabReviewsProduct');
     const btnSeller = document.getElementById('tabReviewsSeller');
     
@@ -233,7 +229,6 @@ const ProductPage = {
     if (btnProduct) btnProduct.style.color = tab === 'product' ? 'var(--accent-2)' : 'var(--text-2)';
     if (btnSeller) btnSeller.style.color = tab === 'seller' ? 'var(--accent-2)' : 'var(--text-2)';
 
-    // Рендер контента
     const container = document.getElementById('reviewsContent');
     if(!container) return;
 

@@ -1,5 +1,5 @@
 /* ============================================================
-   NERXPAY — Заказы (покупателя и продавца)
+   NERXPAY — Заказы (с кнопкой отзыва)
    ============================================================ */
 
 const Orders = (() => {
@@ -71,7 +71,6 @@ const Orders = (() => {
     const isBuyer = activeTab === 'buying';
     const status = ORDER_STATUS[o.status] || {name: o.status, badge: 'accent'};
 
-    // Формируем картинку игры
     let imgUrl = g.img;
     if (!imgUrl && g.appid) {
       imgUrl = `https://cdn.cloudflare.steamstatic.com/steam/apps/${g.appid}/library_600x900.jpg`;
@@ -80,8 +79,6 @@ const Orders = (() => {
     return `
       <div class="order-card">
         <div class="order-head">
-          
-          <!-- ВЫВОДИМ КАРТИНКУ ИЛИ БУКВЫ, ЕСЛИ КАРТИНКИ НЕТ -->
           <div style="width:48px; height:48px; border-radius:12px; overflow:hidden; flex-shrink:0; background:var(--bg-3); display:flex; align-items:center; justify-content:center; font-size:16px; font-weight:bold; color:var(--accent-2);">
             ${imgUrl 
               ? `<img src="${imgUrl}" style="width:100%;height:100%;object-fit:cover;" onerror="this.style.display='none';this.parentNode.innerText='${g.name ? g.name.substring(0,2).toUpperCase() : '🎮'}'; ">`
@@ -127,9 +124,12 @@ const Orders = (() => {
             <button class="btn btn--primary btn--sm" onclick="Orders.issueManually('${o.id}')">📦 Выдать товар</button>
           ` : ''}
           <button class="btn btn--ghost btn--sm" onclick="Router.go('chat',{user:'${Utils.esc(isBuyer?o.seller:o.buyer)}'})">💬 Чат</button>
+          
+          <!-- КНОПКА ОТЗЫВА -->
           ${isBuyer && o.status === 'completed' ? `
-            <button class="btn btn--gold btn--sm" onclick="Reviews.leaveFor('${o.id}')">⭐ Оставить отзыв</button>
+            <button class="btn btn--gold btn--sm" onclick="Reviews.openReviewModal('${o.id}')">⭐ Оставить отзыв</button>
           ` : ''}
+          
           <button class="btn btn--ghost btn--sm" onclick="Router.go('product',{id:'${o.productId}'})">Товар</button>
         </div>
       </div>

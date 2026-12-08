@@ -1,57 +1,81 @@
 /* ============================================================
-   NERXPAY — Маркет (с проверкой stock)
+   NERXPAY — Маркет (с аватарками продавцов)
    ============================================================ */
 
 const Market = (() => {
 
   const productCard = (p) => {
-    const g = State.getGame(p.gameId) || {name:'Game', icon:'🎮'};
+    const g = State.getGame(p.gameId) || {name:'Game'};
     const type = PRODUCT_TYPES_MAP[p.type] || {icon:'📦', name:'Товар'};
-    const rating = State.avgRating(p.seller);
+    const cat = CATEGORIES_MAP[g.cat]?.name || 'Игра';
     const isFav = State.isFavorite(p.id);
     const sellerUser = State.getUser(p.seller);
     const verified = sellerUser?.verified;
     const online = isSellerOnline(p.seller);
+
+    // Рейтинг продавца
+    const allReviews = State.getReviews(p.seller);
+    const sellerReviews = allReviews.filter(r => !r.productId);
+    const sellerRating = sellerReviews.length
+      ? (sellerReviews.reduce((s, r) => s + r.rating, 0) / sellerReviews.length).toFixed(1)
+      : '0.0';
+
+    // Рейтинг товара
+    const productReviews = allReviews.filter(r => r.productId === p.id);
+    const productRating = productReviews.length
+      ? (productReviews.reduce((s, r) => s + r.rating, 0) / productReviews.length).toFixed(1)
+      : '0.0';
 
     let imgUrl = g.img;
     if (!imgUrl && g.appid) {
       imgUrl = `https://cdn.cloudflare.steamstatic.com/steam/apps/${g.appid}/library_600x900.jpg`;
     }
 
+    // АВАТАРКА ПРОДАВЦА
+    const sellerAvatarHtml = sellerUser?.customAvatar 
+      ? `<div style="width:20px; height:20px; border-radius:50%; background-image:url('${sellerUser.customAvatar}'); background-size:cover; flex-shrink:0;"></div>`
+      : `<div style="width:20px; height:20px; border-radius:50%; background:var(--bg-3); display:flex; align-items:center; justify-content:center; font-size:10px; font-weight:bold; flex-shrink:0;">${Utils.avatarLetter(p.seller)}</div>`;
+
     return `
-      <div class="product">
-        <div class="product__head">
-          <div class="product__icon" style="width:40px; height:40px; border-radius:10px; overflow:hidden; flex-shrink:0; background:var(--bg-3); display:flex; align-items:center; justify-content:center; font-size:14px; font-weight:bold; color:var(--accent-2)">
+      <div class="product" onclick="Router.go('product',{id:'${p.id}'})" style="cursor:pointer; display:flex; flex-direction:column; padding:12px;">
+        
+        <div style="display:flex; gap:10px; align-items:flex-start;">
+          <div style="width:40px; height:40px; border-radius:8px; overflow:hidden; flex-shrink:0; background:var(--bg-3); display:flex; align-items:center; justify-content:center; font-size:14px; font-weight:bold; color:var(--accent-2);">
             ${imgUrl 
               ? `<img src="${imgUrl}" style="width:100%;height:100%;object-fit:cover;" onerror="this.style.display='none';this.parentNode.innerText='${g.name ? g.name.substring(0,2).toUpperCase() : '🎮'}'; ">`
               : (g.name ? g.name.substring(0,2).toUpperCase() : '🎮')
             }
           </div>
-          <div style="flex:1;min-width:0">
-            <div class="product__title">${Utils.esc(p.title)}</div>
-            <div class="product__meta">
-              <span>${type.icon} ${type.name}</span>
-              ${p.autoIssue ? '<span class="badge badge--green" style="padding:1px 6px;font-size:10px">⚡ Авто</span>' : ''}
-              ${p.stock && p.stock < 999999 ? `<span class="badge badge--accent" style="padding:1px 6px;font-size:10px">В наличии: ${p.stock}</span>` : ''}
-              ${p.isAuction ? '<span class="badge badge--red" style="padding:1px 6px;font-size:10px">🔨 Аукцион</span>' : ''}
+          <div style="flex:1; min-width:0;">
+            <div style="font-weight:700; font-size:13px; line-height:1.3; margin-bottom:4px; overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;">${Utils.esc(p.title)}</div>
+            
+            <div style="display:flex; align-items:center; gap:6px; font-size:11px; color:var(--text-3);">
+              <span>${cat} · ${type.name}</span>
+              <span style="color:var(--gold);">★ ${productRating}</span>
             </div>
           </div>
-          ${State.user ? `<button class="icon-btn" style="width:32px;height:32px;font-size:16px;background:transparent" onclick="event.stopPropagation();Market.toggleFav('${p.id}')" title="В избранное">${isFav ? '★' : '☆'}</button>` : ''}
+          ${State.user ? `<button class="icon-btn" style="width:24px;height:24px;font-size:14px;background:transparent; flex-shrink:0;" onclick="event.stopPropagation();Market.toggleFav('${p.id}')">${isFav ? '★' : '☆'}</button>` : ''}
         </div>
 
-        <div class="product__meta" style="justify-content:space-between;">
-          <span style="display:inline-flex;align-items:center;gap:5px">
-            ${online ? '<span style="width:7px;height:7px;border-radius:50%;background:var(--green)"></span>' : '<span style="width:7px;height:7px;border-radius:50%;background:var(--text-3)"></span>'}
-            <b style="color:var(--text)">${Utils.esc(p.seller)}</b>
-            ${verified ? '<span class="badge badge--gold" style="padding:1px 4px;font-size:9px;">✓</span>' : ''}
-          </span>
-          ${rating ? `<span class="badge badge--gold" style="padding:1px 6px;font-size:10px">⭐ ${rating}</span>` : ''}
+        <div style="display:flex; gap:4px; flex-wrap:wrap; margin-top:8px;">
+          ${p.autoIssue ? '<span class="badge badge--green" style="padding:1px 6px;font-size:9px;">⚡ Автовыдача</span>' : ''}
+          ${p.stock && p.stock < 999999 ? `<span class="badge badge--accent" style="padding:1px 6px;font-size:9px;">В наличии: ${p.stock}</span>` : ''}
+          ${p.isAuction ? '<span class="badge badge--red" style="padding:1px 6px;font-size:9px;">🔨 Аукцион</span>' : ''}
         </div>
 
-        <div class="product__price">${Utils.formatMoney(p.price)} ₽</div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:auto; padding-top:8px;">
+          <div style="font-size:11px; color:var(--text-2); display:flex; align-items:center; gap:4px;">
+            ${online ? '<span style="width:6px;height:6px;border-radius:50%;background:var(--green)"></span>' : '<span style="width:6px;height:6px;border-radius:50%;background:var(--text-3)"></span>'}
+            ${sellerAvatarHtml}
+            <b style="color:var(--text);">${Utils.esc(p.seller)}</b>
+            ${verified ? '<span style="color:var(--gold); font-size:10px;">✓</span>' : ''}
+            <span style="color:var(--gold); font-size:10px; margin-left:4px;">★ ${sellerRating}</span>
+          </div>
+        </div>
 
-        <div class="product__actions" style="margin-top:auto; padding-top:10px; display:flex;">
-          <button class="btn btn--primary" style="flex:1;" onclick="Router.go('product',{id:'${p.id}'})">${p.isAuction ? 'Сделать ставку' : 'Купить'}</button>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; gap:8px;">
+          <div style="font-size:16px; font-weight:800; color:var(--teal);">${Utils.formatMoney(p.price)} ₽</div>
+          <button class="btn btn--primary btn--sm" style="padding:6px 10px; font-size:11px; border-radius:6px;" onclick="event.stopPropagation();Router.go('product',{id:'${p.id}'})">${p.isAuction ? 'Ставка' : 'Купить'}</button>
         </div>
       </div>
     `;
@@ -76,13 +100,18 @@ const Market = (() => {
       const max = Number(filters.maxPrice);
       if(!isNaN(max)) result = result.filter(p => p.price <= max);
     }
+    
     if(filters.query){
       const q = filters.query.toLowerCase();
-      result = result.filter(p =>
-        p.title.toLowerCase().includes(q) ||
-        (p.seller || '').toLowerCase().includes(q)
-      );
+      result = result.filter(p => {
+        const game = State.getGame(p.gameId);
+        const gameName = game ? game.name.toLowerCase() : '';
+        return p.title.toLowerCase().includes(q) || 
+               (p.seller || '').toLowerCase().includes(q) ||
+               gameName.includes(q);
+      });
     }
+
     if(filters.onlyOnline){
       result = result.filter(p => isSellerOnline(p.seller));
     }
@@ -94,7 +123,13 @@ const Market = (() => {
       case 'price_asc':  result.sort((a,b) => a.price - b.price); break;
       case 'price_desc': result.sort((a,b) => b.price - a.price); break;
       case 'popular':    result.sort((a,b) => (b.views||0) - (a.views||0)); break;
-      case 'rating':     result.sort((a,b) => State.avgRating(b.seller) - State.avgRating(a.seller)); break;
+      case 'rating':     result.sort((a,b) => {
+        const aRev = State.getReviews(a.seller).filter(r => !r.productId);
+        const bRev = State.getReviews(b.seller).filter(r => !r.productId);
+        const aR = aRev.length ? aRev.reduce((s, r) => s + r.rating, 0) / aRev.length : 0;
+        const bR = bRev.length ? bRev.reduce((s, r) => s + r.rating, 0) / bRev.length : 0;
+        return bR - aR;
+      }); break;
       case 'new':
       default:           
         result.sort((a,b) => (b.createdAt||0) - (a.createdAt||0));
@@ -103,7 +138,6 @@ const Market = (() => {
   };
 
   const renderMarket = (app) => {
-    // ФИЛЬТРАЦИЯ: Товар показывается, если он активен и (stock > 0 или stock = 999999/undefined)
     const allApproved = State.products.filter(p => 
       p.status === 'approved' && 
       (p.stock === undefined || p.stock === 999999 || p.stock > 0)
@@ -114,7 +148,7 @@ const Market = (() => {
 
     app.innerHTML = `
       <h1>Маркет</h1>
-      <p class="muted" style="margin-bottom:24px">Всего ${allApproved.length} товаров · найдено ${filtered.length}</p>
+      <p class="muted" style="margin-bottom:24px" id="marketCount">Всего ${allApproved.length} товаров · найдено ${filtered.length}</p>
 
       <div class="market-layout">
         <aside class="market-filters">
@@ -122,10 +156,9 @@ const Market = (() => {
         </aside>
         <div class="market-main">
           ${renderSortBar(f, filtered.length)}
-          ${filtered.length
-            ? `<div class="grid grid--products">${filtered.map(productCard).join('')}</div>`
-            : `<div class="empty"><div class="empty__icon">🔍</div>Ничего не найдено<div style="margin-top:14px"><button class="btn btn--sm" onclick="Market.resetFilters()">Сбросить фильтры</button></div></div>`
-          }
+          <div id="marketProductsGrid" class="grid grid--products">
+            ${filtered.map(productCard).join('')}
+          </div>
         </div>
       </div>
     `;
@@ -165,18 +198,18 @@ const Market = (() => {
       <div class="filter-block">
         <div class="filter-block__title">Цена, ₽</div>
         <div style="display:flex;gap:6px">
-          <input class="filter-input" type="number" placeholder="от" value="${f.minPrice}" oninput="Market.setFilter('minPrice', this.value)">
-          <input class="filter-input" type="number" placeholder="до" value="${f.maxPrice}" oninput="Market.setFilter('maxPrice', this.value)">
+          <input class="filter-input" type="number" placeholder="от" value="${f.minPrice}" oninput="Market.onFilterChange('minPrice', this.value)">
+          <input class="filter-input" type="number" placeholder="до" value="${f.maxPrice}" oninput="Market.onFilterChange('maxPrice', this.value)">
         </div>
       </div>
       <div class="filter-block">
         <div class="filter-block__title">Опции</div>
         <label class="filter-check">
-          <input type="checkbox" ${f.onlyAuto ? 'checked' : ''} onchange="Market.setFilter('onlyAuto', this.checked)">
+          <input type="checkbox" ${f.onlyAuto ? 'checked' : ''} onchange="Market.onFilterChange('onlyAuto', this.checked)">
           ⚡ Автовыдача
         </label>
         <label class="filter-check">
-          <input type="checkbox" ${f.onlyOnline ? 'checked' : ''} onchange="Market.setFilter('onlyOnline', this.checked)">
+          <input type="checkbox" ${f.onlyOnline ? 'checked' : ''} onchange="Market.onFilterChange('onlyOnline', this.checked)">
           🟢 Продавец онлайн
         </label>
       </div>
@@ -187,7 +220,8 @@ const Market = (() => {
   const renderSortBar = (f, count) => {
     return `
       <div class="sort-bar">
-        <input class="sort-bar__search" placeholder="Поиск в маркете..." value="${Utils.esc(f.query || '')}" oninput="Market.setFilterDebounced('query', this.value)">
+        <input id="marketSearch" class="sort-bar__search" placeholder="Поиск в маркете..." value="${Utils.esc(f.query || '')}" 
+               oninput="Market.onSearchInput(this.value)">
         <select class="sort-bar__select" onchange="Market.setFilter('sort', this.value)">
           <option value="new" ${f.sort==='new'?'selected':''}>Сначала новые</option>
           <option value="price_asc" ${f.sort==='price_asc'?'selected':''}>Цена ↑</option>
@@ -199,17 +233,34 @@ const Market = (() => {
     `;
   };
 
-  const setFilter = (key, value) => {
-    State.filters[key] = value;
-    const app = document.getElementById('app');
-    if (app) renderMarket(app);
+  const updateGrid = () => {
+    const allApproved = State.products.filter(p => 
+      p.status === 'approved' && 
+      (p.stock === undefined || p.stock === 999999 || p.stock > 0)
+    );
+    const filtered = applyFilters(allApproved, State.filters);
+    
+    const grid = document.getElementById('marketProductsGrid');
+    const count = document.getElementById('marketCount');
+    
+    if (grid) grid.innerHTML = filtered.map(productCard).join('');
+    if (count) count.innerText = `Всего ${allApproved.length} товаров · найдено ${filtered.length}`;
   };
 
-  const setFilterDebounced = Utils.debounce((key, value) => {
-    State.filters[key] = value;
-    const app = document.getElementById('app');
-    if (app) renderMarket(app);
+  const onSearchInput = Utils.debounce((value) => {
+    State.filters.query = value;
+    updateGrid();
   }, 300);
+
+  const setFilter = (key, value) => {
+    State.filters[key] = value;
+    updateGrid();
+  };
+
+  const onFilterChange = Utils.debounce((key, value) => {
+    State.filters[key] = value;
+    updateGrid();
+  }, 500);
 
   const resetFilters = () => {
     State.resetFilters();
@@ -224,7 +275,7 @@ const Market = (() => {
     Router.go(State.lastPage, State.lastParams, true);
   };
 
-  return { productCard, renderMarket, applyFilters, setFilter, setFilterDebounced, resetFilters, toggleFav };
+  return { productCard, renderMarket, applyFilters, setFilter, onSearchInput, onFilterChange, resetFilters, toggleFav };
 })();
 
 function isSellerOnline(login){

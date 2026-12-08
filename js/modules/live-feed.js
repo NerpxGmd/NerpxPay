@@ -1,5 +1,5 @@
 /* ============================================================
-   NERXPAY — Лента «Сейчас покупают»
+   NERXPAY — Лента «Сейчас покупают» (с картинками)
    ============================================================ */
 
 const LiveFeed = (() => {
@@ -45,7 +45,6 @@ const LiveFeed = (() => {
     }
   };
 
-  // Отрисовка компактной ленты (для главной страницы)
   const renderCompact = () => {
     const items = feedItems.slice(0, 6);
     if(!items.length){
@@ -68,6 +67,7 @@ const LiveFeed = (() => {
 
           return `
             <div class="live-item" onclick="Router.go('game',{id:'${item.gameId}'})">
+              <!-- КАРТИНКА -->
               <div class="live-item__icon" style="width:32px; height:32px; border-radius:8px; overflow:hidden; flex-shrink:0; background:var(--bg-3); display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:bold; color:var(--accent-2); margin-right:10px;">
                 ${imgUrl 
                   ? `<img src="${imgUrl}" style="width:100%;height:100%;object-fit:cover;" onerror="this.style.display='none';this.parentNode.innerText='${g.name ? g.name.substring(0,2).toUpperCase() : '🎮'}'; ">`
@@ -88,7 +88,6 @@ const LiveFeed = (() => {
     `;
   };
 
-  // Отрисовка полной страницы (для вкладки Live)
   const renderPage = (app) => {
     init();
     const items = getRecentSales(50);
@@ -167,7 +166,6 @@ const LiveFeed = (() => {
 
 })();
 
-// РЕГИСТРАЦИЯ СТРАНИЦЫ LIVE (Именно её не хватало!)
 Router.register('live', {
   title: 'Сейчас покупают',
   render: (app) => LiveFeed.renderPage(app),

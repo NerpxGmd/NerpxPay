@@ -20,6 +20,7 @@ const State = (() => {
       data.reviews       = Array.isArray(d.reviews) ? d.reviews : [];
       data.chats         = typeof d.chats === 'object' ? d.chats : {};
       data.favorites     = typeof d.favorites === 'object' ? d.favorites : {};
+      data.profileRequests = Array.isArray(d.profileRequests) ? d.profileRequests : [];
       data.notifications = typeof d.notifications === 'object' ? d.notifications : {};
       data.promos        = Array.isArray(d.promos) ? d.promos : [];
       data.games         = Array.isArray(d.games) ? d.games : [];
@@ -42,6 +43,7 @@ const State = (() => {
   const save = () => {
     // Сохраняем данные в облако (БЕЗ сессии!)
     DB.saveAll({
+      profileRequests: data.profileRequests,
       users: data.users, products: data.products, orders: data.orders, reviews: data.reviews,
       chats: data.chats, favorites: data.favorites, notifications: data.notifications,
       promos: data.promos, games: data.games,
@@ -165,6 +167,7 @@ const State = (() => {
     get products(){ return data.products; },
     get orders(){ return data.orders; },
     get reviews(){ return data.reviews; },
+    get profileRequests(){ return data.profileRequests; },
     get chats(){ return data.chats; },
     get games(){ return getGames(); }, 
     get filters(){ return data.filters; },

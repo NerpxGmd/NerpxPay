@@ -1,5 +1,5 @@
 /* ============================================================
-   NERXPAY — Админ-панель (с рассылкой)
+   NERXPAY — Админ-панель (с заявками на профиль)
    ============================================================ */
 
 const AdminPanel = (() => {
@@ -18,6 +18,7 @@ const AdminPanel = (() => {
       <div class="tabs" style="margin-bottom:24px">
         <button class="tabs__btn ${activeTab==='dashboard'?'active':''}" onclick="AdminPanel.setTab('dashboard')">📊 Обзор</button>
         <button class="tabs__btn ${activeTab==='moderate'?'active':''}" onclick="AdminPanel.setTab('moderate')">🔍 Модерация ${renderPendingBadge()}</button>
+        <button class="tabs__btn ${activeTab==='requests'?'active':''}" onclick="AdminPanel.setTab('requests')">📝 Заявки (Профиль)</button>
         <button class="tabs__btn ${activeTab==='games'?'active':''}" onclick="AdminPanel.setTab('games')">🎮 Игры</button>
         <button class="tabs__btn ${activeTab==='users'?'active':''}" onclick="AdminPanel.setTab('users')">👥 Пользователи</button>
         <button class="tabs__btn ${activeTab==='orders'?'active':''}" onclick="AdminPanel.setTab('orders')">📦 Заказы ${renderDisputeBadge()}</button>
@@ -45,7 +46,7 @@ const AdminPanel = (() => {
     activeTab = t;
     document.querySelectorAll('.tabs__btn').forEach(b => b.classList.remove('active'));
     const tabs = document.querySelectorAll('.tabs__btn');
-    const idx = ['dashboard','moderate','games','users','orders','promo','stats'].indexOf(t);
+    const idx = ['dashboard','moderate','requests','games','users','orders','promo','stats'].indexOf(t);
     if(tabs[idx]) tabs[idx].classList.add('active');
     renderTab();
   };
@@ -56,6 +57,7 @@ const AdminPanel = (() => {
     switch(activeTab){
       case 'dashboard': c.innerHTML = renderDashboard(); break;
       case 'moderate':  AdminModerate.render(c); break;
+      case 'requests':  renderProfileRequests(c); break; // <--- НОВАЯ ВКЛАДКА
       case 'games':     AdminGames.render(c); break;
       case 'users':     AdminUsers.render(c); break;
       case 'orders':    AdminOrders.render(c); break;
@@ -128,58 +130,130 @@ const AdminPanel = (() => {
       <div class="card" style="margin-top:16px;border-color:var(--accent)">
         <div class="card__title">⚡ Быстрые действия</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button class="btn btn--sm" onclick="AdminPanel.downloadDB()">💾 Скачать базу (JSON)</button>
           <button class="btn btn--primary btn--sm" onclick="AdminPanel.setTab('moderate')">🔍 Модерация</button>
           <button class="btn btn--sm" onclick="AdminPanel.setTab('games')">+ Игра</button>
           <button class="btn btn--sm" onclick="AdminPanel.setTab('promo')">+ Промокод</button>
           <button class="btn btn--sm" onclick="AdminPanel.setTab('orders')">⚠️ Споры</button>
           <button class="btn btn--sm" onclick="AdminPanel.massNotify()">📢 Рассылка всем</button>
           <button class="btn btn--red btn--sm" onclick="AdminPanel.resetAll()">⚠️ Сброс данных</button>
-          <button class="btn btn--sm" onclick="AdminPanel.uploadDB()">📤 Загрузить базу (JSON)</button>
         </div>
       </div>
     `;
   };
 
-  const uploadDB = () => {
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = '.json';
+  // --- НОВАЯ ФУНКЦИЯ ДЛЯ ЗАЯВОК НА ПРОФИЛЬ ---
+  const renderProfileRequests = (c) => {
+    const requests = (State.profileRequests || []).filter(r => r.status === 'pending');
     
-    input.onchange = (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        try {
-          const data = JSON.parse(event.target.result);
+    if (!requests.length) {
+      c.innerHTML = `<div class="empty"><div class="empty__icon">🎉</div>Нет активных заявок на изменение профиля</div>`;
+      return;
+    }
+
+    c.innerHTML = requests.map(req => {
+      const u = State.getUser(req.oldLogin);
+      if (!u) return '';
+      return `
+        <div class="card" style="margin-bottom:12px; border-color:var(--gold)">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <div>
+              <div style="font-weight:700; font-size:16px;">Заявка от: ${Utils.esc(req.oldLogin)}</div>
+              <div class="muted" style="font-size:12px;">${Utils.formatDate(req.date)}</div>
+            </div>
+            <div style="display:flex; gap:8px;">
+              <button class="btn btn--green btn--sm" onclick="AdminPanel.approveProfileRequest('${req.id}')">✅ Одобрить</button>
+              <button class="btn btn--red btn--sm" onclick="AdminPanel.rejectProfileRequest('${req.id}')">❌ Отклонить</button>
+            </div>
+          </div>
           
-          // Проверяем, что это похоже на нашу базу
-          if (!data.users || !data.products) {
-            toast('Неверный формат файла базы данных', 'error');
+          <div style="display:flex; gap:20px; margin-top:16px; align-items:center; flex-wrap:wrap;">
+            <div>
+              <div class="muted" style="font-size:12px; margin-bottom:4px;">Текущий ник:</div>
+              <div style="font-weight:600;">${Utils.esc(req.oldLogin)}</div>
+            </div>
+            ${req.newLogin ? `
+              <div style="font-size:20px;">→</div>
+              <div>
+                <div class="muted" style="font-size:12px; margin-bottom:4px; color:var(--green)">Новый ник:</div>
+                <div style="font-weight:600; color:var(--green);">${Utils.esc(req.newLogin)}</div>
+              </div>
+            ` : ''}
+          </div>
+
+          ${req.newAvatar ? `
+            <div style="margin-top:16px;">
+              <div class="muted" style="font-size:12px; margin-bottom:8px;">Новая аватарка:</div>
+              <div style="width:80px; height:80px; border-radius:50%; background-image:url('${req.newAvatar}'); background-size:cover; border:2px solid var(--accent);"></div>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }).join('');
+  };
+
+  const approveProfileRequest = (reqId) => {
+    const req = State.profileRequests.find(r => r.id === reqId);
+    if (!req) return;
+    const u = State.getUser(req.oldLogin);
+    if (!u) return;
+
+    Utils.confirmModal(
+      'Одобрить заявку?',
+      `Изменения для ${req.oldLogin} будут применены.`,
+      () => {
+        // Применяем изменения
+        if (req.newLogin) {
+          // Проверка, не занят ли новый ник
+          if (State.getUser(req.newLogin)) {
+            toast('Новый ник уже занят!', 'error');
             return;
           }
-          
-          Utils.confirmModal(
-            'Загрузить базу?',
-            'Текущие данные будут полностью заменены данными из файла. Продолжить?',
-            () => {
-              LocalDB.write(data); // Записываем новые данные
-              toast('База данных успешно загружена!', 'success');
-              setTimeout(() => location.reload(), 1000); // Перезагружаем сайт
-            },
-            { danger: true, confirmText: 'Загрузить' }
-          );
-          
-        } catch (err) {
-          toast('Ошибка чтения файла. Возможно, он поврежден.', 'error');
+          u.login = req.newLogin;
         }
-      };
-      reader.readAsText(file);
-    };
-    
-    input.click();
+        if (req.newAvatar) {
+          u.customAvatar = req.newAvatar;
+        }
+
+        req.status = 'approved';
+        State.save();
+
+        Notifications.push(u.id, {
+          type: 'success',
+          title: 'Профиль обновлен',
+          text: 'Ваша заявка на изменение профиля одобрена администратором.'
+        });
+
+        toast('Заявка одобрена', 'success');
+        renderTab();
+      }
+    );
+  };
+
+  const rejectProfileRequest = (reqId) => {
+    const req = State.profileRequests.find(r => r.id === reqId);
+    if (!req) return;
+    const u = State.getUser(req.oldLogin);
+
+    Utils.confirmModal(
+      'Отклонить заявку?',
+      'Пользователь получит уведомление об отказе.',
+      () => {
+        req.status = 'rejected';
+        State.save();
+
+        if (u) {
+          Notifications.push(u.id, {
+            type: 'warning',
+            title: 'Заявка отклонена',
+            text: 'Ваша заявка на изменение профиля была отклонена администратором.'
+          });
+        }
+
+        toast('Заявка отклонена', 'error');
+        renderTab();
+      },
+      { danger: true, confirmText: 'Отклонить' }
+    );
   };
 
   const statWidget = (icon, label, value, color) => {
@@ -188,26 +262,6 @@ const AdminPanel = (() => {
       <div class="admin-widget__value">${value}</div>
       <div class="admin-widget__label">${label}</div>
     </div>`;
-  };
-    const downloadDB = () => {
-    // Берем актуальные данные из LocalDB
-    const db = LocalDB.read();
-    
-    // Превращаем в красивый JSON
-    const jsonStr = JSON.stringify(db, null, 2);
-    
-    // Создаем файл и скачиваем
-    const blob = new Blob([jsonStr], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `nerpxpay_database_${new Date().toISOString().slice(0,10)}.json`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-    
-    toast('База данных скачана', 'success');
   };
 
   const massNotify = () => {
@@ -238,7 +292,24 @@ const AdminPanel = (() => {
     );
   };
 
-  return { render, setTab, resetAll, massNotify };
+  const deleteProductFromPage = (productId) => {
+    Utils.confirmModal(
+      'Удалить товар?',
+      'Вы уверены, что хотите удалить этот товар? Действие необратимо.',
+      () => {
+        State.removeProduct(productId);
+        toast('Товар удалён', 'success');
+        if (State.lastPage === 'product') {
+          Router.go('market');
+        } else {
+          Router.go(State.lastPage, State.lastParams, true);
+        }
+      },
+      { danger: true, confirmText: 'Удалить' }
+    );
+  };
+
+  return { render, setTab, resetAll, massNotify, deleteProductFromPage, approveProfileRequest, rejectProfileRequest };
 
 })();
 
