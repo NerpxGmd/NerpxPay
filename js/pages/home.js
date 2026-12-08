@@ -1,5 +1,5 @@
 /* ============================================================
-   NERXPAY — Главная страница (с аватарками в Live Feed)
+   NERXPAY — Главная страница (с адаптивным слайдером)
    ============================================================ */
 
 Router.register('home', {
@@ -26,7 +26,6 @@ Router.register('home', {
         const g = State.getGame(o.gameId) || {name:'?'};
         let imgUrl = g.img || (g.appid ? `https://cdn.cloudflare.steamstatic.com/steam/apps/${g.appid}/library_600x900.jpg` : '');
         
-        // Аватарки в ленте
         const buyer = State.getUser(o.buyer);
         const seller = State.getUser(o.seller);
         const buyerAvatar = buyer?.customAvatar 
@@ -130,7 +129,7 @@ Router.register('home', {
       : `<div class="muted" style="padding:10px;text-align:center;">Пока нет продавцов с продажами</div>`;
 
 
-    // --- СЛАЙДЕР ---
+    // --- СЛАЙДЕР (АДАПТИВНЫЙ) ---
     const slidesData = [
       { title: 'Маркетплейс цифровых товаров', subtitle: 'Покупай, продавай и обменивай игровые ценности с гарантом.', btn: 'Перейти в маркет', action: "Router.go('market')", game: topGames[0], tag: 'Покупай безопасно' },
       { title: 'Скидки на аккаунты', subtitle: 'Лучшие предложения от проверенных продавцов.', btn: 'Перейти в маркет', action: "Router.go('market')", game: topGames[1], tag: 'Акции' },
@@ -148,49 +147,53 @@ Router.register('home', {
       const bgImg = s.game.img || (s.game.appid ? `https://cdn.cloudflare.steamstatic.com/steam/apps/${s.game.appid}/library_600x900.jpg` : '');
       
       return `
-        <div class="hero-slide ${i === 0 ? 'active' : ''}" id="slide-${i}" style="position: absolute; inset: 0; opacity: ${i === 0 ? 1 : 0}; transition: opacity 1s ease-in-out; z-index: ${i === 0 ? 2 : 1}; display: flex; align-items: center; padding: 40px; overflow: hidden; background-color: #0d0f14;">
+        <div class="hero-slide ${i === 0 ? 'active' : ''}" id="slide-${i}" style="position: absolute; inset: 0; opacity: ${i === 0 ? 1 : 0}; transition: opacity 1s ease-in-out; z-index: ${i === 0 ? 2 : 1}; display: flex; flex-direction: column; overflow: hidden; background-color: #0d0f14;">
           
+          <!-- ФОН -->
           <div style="position: absolute; inset: 0; background-image: url('${bgImg}'); background-size: cover; background-position: center; z-index: 0;"></div>
           <div style="position: absolute; inset: 0; background: linear-gradient(90deg, rgba(13,15,20,0.95) 0%, rgba(13,15,20,0.7) 50%, rgba(13,15,20,0.3) 100%); z-index: 1;"></div>
 
-          <div style="position: relative; z-index: 2; max-width: 55%; margin-bottom: 120px;">
-            <div style="display: inline-block; padding: 4px 12px; background: var(--accent-soft); color: var(--accent-2); border-radius: 20px; font-size: 12px; font-weight: 700; margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.5px;">
+          <!-- ТЕКСТ (Верхняя часть) -->
+          <div class="hero-text-content" style="position: relative; z-index: 2; flex: 1; padding: 30px 40px; display: flex; flex-direction: column; justify-content: center;">
+            <div style="display: inline-block; padding: 4px 12px; background: var(--accent-soft); color: var(--accent-2); border-radius: 20px; font-size: 12px; font-weight: 700; margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.5px; align-self: flex-start;">
               ${s.tag}
             </div>
-            <h2 style="font-size: 38px; font-weight: 800; line-height: 1.2; margin-bottom: 12px; color: #fff; text-shadow: 0 4px 10px rgba(0,0,0,0.5);">
+            <h2 class="hero-title" style="font-size: 36px; font-weight: 800; line-height: 1.2; margin-bottom: 12px; color: #fff; text-shadow: 0 4px 10px rgba(0,0,0,0.5);">
               ${s.title} <span style="color: var(--accent-2);">NerpxPay</span>
             </h2>
-            <p style="font-size: 16px; color: #d1d5db; margin-bottom: 28px; text-shadow: 0 2px 5px rgba(0,0,0,0.5);">
+            <p class="hero-subtitle" style="font-size: 16px; color: #d1d5db; margin-bottom: 24px; text-shadow: 0 2px 5px rgba(0,0,0,0.5);">
               ${s.subtitle}
             </p>
             
             <div style="display: flex; gap: 12px; flex-wrap: wrap;">
-              <button class="btn btn--primary btn--lg" style="padding: 14px 32px; border-radius: 12px; font-size: 16px; font-weight: 700;" onclick="${s.action}">
+              <button class="btn btn--primary btn--lg hero-btn" style="padding: 12px 28px; border-radius: 12px; font-size: 15px; font-weight: 700;" onclick="${s.action}">
                 ${s.btn}
               </button>
               ${s.tag === 'Развлечение' ? `
-                <button class="btn btn--lg" style="padding: 14px 28px; border-radius: 12px; font-size: 16px; font-weight: 600; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: #fff;" onclick="Router.go('auctions')">
+                <button class="btn btn--lg hero-btn" style="padding: 12px 24px; border-radius: 12px; font-size: 15px; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: #fff;" onclick="Router.go('auctions')">
                   Перейти в аукцион
                 </button>
               ` : ''}
             </div>
           </div>
           
-          <div style="position: absolute; right: 5%; top: 10%; z-index: 2; display: flex; align-items: center; opacity: 0.95;">
+          <!-- ЭМОДЗИ (Скрыты на телефоне) -->
+          <div class="hero-emoji" style="position: absolute; right: 5%; top: 10%; z-index: 2; display: flex; align-items: center; opacity: 0.95;">
              <div style="font-size: 120px; filter: drop-shadow(0 10px 20px rgba(0,0,0,0.7)); transform: rotate(-15deg) translateY(-20px);">🎧</div>
              <div style="font-size: 100px; filter: drop-shadow(0 10px 20px rgba(0,0,0,0.7)); transform: rotate(10deg) translateX(-30px);">🎮</div>
           </div>
 
-          <div style="position: absolute; bottom: 0; left: 0; right: 0; height: 160px; background: linear-gradient(to top, rgba(13,15,20,0.95), transparent); z-index: 3; display: flex; align-items: flex-end; padding: 30px 40px;">
-            <div style="display: flex; justify-content: space-between; width: 100%; align-items: center;">
+          <!-- НИЖНЯЯ ПАНЕЛЬ (Статистика) -->
+          <div class="hero-bottom" style="position: relative; z-index: 3; background: linear-gradient(to top, rgba(13,15,20,0.98), transparent); padding: 20px 30px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
               <div>
-                <h3 style="font-size: 24px; font-weight: 800; color: #fff; margin-bottom: 4px;">Маркетплейс цифровых товаров</h3>
-                <p style="font-size: 14px; color: #a0a8ba;">Безопасные сделки с гарантом для 90+ игр.</p>
+                <h3 class="hero-bottom-title" style="font-size: 20px; font-weight: 800; color: #fff; margin-bottom: 4px;">Маркетплейс цифровых товаров</h3>
+                <p style="font-size: 13px; color: #a0a8ba;">Безопасные сделки с гарантом для 90+ игр.</p>
               </div>
-              <div style="display: flex; gap: 20px;">
-                 <div class="hero__stat"><b>${totalProducts}</b><span>товаров</span></div>
-                 <div class="hero__stat"><b>${totalUsers}</b><span>пользователей</span></div>
-                 <div class="hero__stat"><b>${totalOrders}</b><span>сделок</span></div>
+              <div style="display: flex; gap: 16px;">
+                 <div class="hero__stat"><b style="font-size:18px; display:block; color:var(--accent-2);">${totalProducts}</b><span style="font-size:11px; color:var(--text-3);">товаров</span></div>
+                 <div class="hero__stat"><b style="font-size:18px; display:block; color:var(--accent-2);">${totalUsers}</b><span style="font-size:11px; color:var(--text-3);">людей</span></div>
+                 <div class="hero__stat"><b style="font-size:18px; display:block; color:var(--accent-2);">${totalOrders}</b><span style="font-size:11px; color:var(--text-3);">сделок</span></div>
               </div>
             </div>
           </div>
@@ -199,10 +202,11 @@ Router.register('home', {
     }).join('');
 
     app.innerHTML = `
-      <div style="position: relative; margin-bottom: 40px; padding: 0 22px;">
-        <button onclick="Home.prevSlide()" style="position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border-radius: 50%; background: var(--bg-2); border: 1px solid var(--border); color: var(--text); display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 10; font-size: 20px; box-shadow: 0 4px 10px rgba(0,0,0,0.3); transition: 0.2s;" onmouseover="this.style.background='var(--bg-3)'" onmouseout="this.style.background='var(--bg-2)'">‹</button>
-        <button onclick="Home.nextSlide()" style="position: absolute; right: 0; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border-radius: 50%; background: var(--bg-2); border: 1px solid var(--border); color: var(--text); display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 10; font-size: 20px; box-shadow: 0 4px 10px rgba(0,0,0,0.3); transition: 0.2s;" onmouseover="this.style.background='var(--bg-3)'" onmouseout="this.style.background='var(--bg-2)'">›</button>
-        <div style="position: relative; height: 460px; border-radius: 24px; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,0.5);">
+      <div class="hero-slider" style="position: relative; margin-bottom: 40px; padding: 0 22px;">
+        <button onclick="Home.prevSlide()" style="position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; border-radius: 50%; background: var(--bg-2); border: 1px solid var(--border); color: var(--text); display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 10; font-size: 20px; box-shadow: 0 4px 10px rgba(0,0,0,0.3);">‹</button>
+        <button onclick="Home.nextSlide()" style="position: absolute; right: 0; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; border-radius: 50%; background: var(--bg-2); border: 1px solid var(--border); color: var(--text); display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 10; font-size: 20px; box-shadow: 0 4px 10px rgba(0,0,0,0.3);">›</button>
+        
+        <div class="hero-slider-inner" style="position: relative; height: 460px; border-radius: 24px; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,0.5);">
           ${slidesHtml}
           <div style="position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; z-index: 10;">
             ${slidesData.map((_, i) => `

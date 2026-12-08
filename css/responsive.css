@@ -1,10 +1,9 @@
 /* ============================================================
-   NERXPAY — Адаптивность (Мобильная версия как Playerok)
+   NERXPAY — Адаптивность (Финальная версия)
    ============================================================ */
 
 /* Планшеты и телефоны (до 900px) */
 @media (max-width: 900px) {
-  /* Убираем горизонтальную прокрутку */
   html, body {
     overflow-x: hidden !important;
     width: 100% !important;
@@ -52,24 +51,22 @@
 
   /* Сетки */
   .home-content { grid-template-columns: 1fr !important; }
+  
   .grid--products { 
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)) !important; 
+    grid-template-columns: repeat(2, 1fr) !important; 
     gap: 8px !important; 
   }
   .games-grid { 
     grid-template-columns: repeat(auto-fill, minmax(75px, 1fr)) !important; 
     gap: 8px !important; 
   }
+  
   .game-card__icon { border-radius: 12px; font-size: 28px; }
   .game-card__name { font-size: 11px; white-space: normal; line-height: 1.2; text-align: center; }
   .game-card__count { font-size: 9px; }
 
-  /* Карточки товаров компактнее (как на Playerok) */
-  .product { 
-    padding: 8px !important; 
-    border-radius: 12px !important; 
-    gap: 6px !important; 
-  }
+  /* Карточки товаров компактнее */
+  .product { padding: 8px !important; border-radius: 12px !important; gap: 6px !important; }
   .product__head { gap: 6px !important; }
   .product__icon { width: 32px !important; height: 32px !important; }
   .product__title { font-size: 12px !important; line-height: 1.3 !important; margin-bottom: 2px !important; }
@@ -78,21 +75,12 @@
   .product__actions .btn { padding: 6px !important; font-size: 12px !important; }
 
   /* Табы */
-  .tabs { 
-    overflow-x: auto; 
-    padding-bottom: 6px; 
-    border-bottom: 1px solid var(--border); 
-    margin-bottom: 12px; 
-    white-space: nowrap; 
-  }
+  .tabs { overflow-x: auto; padding-bottom: 6px; border-bottom: 1px solid var(--border); margin-bottom: 12px; white-space: nowrap; }
   .tabs::-webkit-scrollbar { display: none; }
   .tabs__btn { padding: 6px 12px !important; font-size: 12px !important; }
 
   /* Формы */
-  .form-row input, .form-row select, .form-row textarea {
-    font-size: 16px !important; /* Предотвращает зум на iPhone */
-    padding: 10px !important;
-  }
+  .form-row input, .form-row select, .form-row textarea { font-size: 16px !important; padding: 10px !important; }
 
   /* Страница товара */
   .product-page { grid-template-columns: 1fr !important; gap: 12px !important; }
@@ -101,15 +89,28 @@
   .price { font-size: 24px !important; }
 
   /* Админка */
-  .admin-grid { grid-template-columns: 1fr 1fr !important; }
-  .admin-row { flex-direction: column; align-items: flex-start; gap: 8px; }
-  .admin-row__actions { width: 100%; justify-content: flex-start; flex-wrap: wrap; }
+  .admin-grid { grid-template-columns: 1fr !important; }
+  .admin-widget { display: flex; align-items: center; justify-content: space-between; padding: 10px 15px !important; }
+  .admin-row { flex-direction: column !important; align-items: flex-start !important; gap: 8px !important; padding: 10px 0 !important; }
+  .admin-row__main { width: 100% !important; }
+  .admin-row__actions { width: 100% !important; justify-content: flex-start !important; flex-wrap: wrap !important; display: flex !important; gap: 6px !important; }
+  .admin-row__actions .btn { flex: 1; min-width: 100px; justify-content: center !important; }
+
+  /* Маркет */
+  .market-layout { grid-template-columns: 1fr !important; }
+  .market-filters { position: static !important; margin-bottom: 16px; }
+  .sort-bar { flex-direction: column; }
+  .sort-bar__search, .sort-bar__select { width: 100%; }
+
+  /* Заказы */
+  .order-card { padding: 10px !important; }
+  .order-head { flex-direction: column; align-items: flex-start; gap: 8px; }
+  .order-actions { width: 100%; }
+  .order-actions .btn { width: 100%; margin-bottom: 6px; }
 
   /* Заголовки */
   h1 { font-size: 22px !important; }
   h2 { font-size: 16px !important; }
-
-  /* Герой-блок */
   .hero { padding: 16px !important; text-align: left; border-radius: 12px; }
   .hero h1 { font-size: 20px !important; }
   .hero p { font-size: 12px !important; margin-bottom: 12px; }
@@ -119,21 +120,61 @@
   /* Кнопки */
   .btn { padding: 8px 12px !important; font-size: 12px !important; }
   .btn--lg { padding: 12px 20px !important; font-size: 14px !important; }
+
+  /* ===== СЛАЙДЕР ===== */
+  .hero-slider-inner {
+    height: 400px !important; 
+    border-radius: 16px !important;
+  }
+
+  .hero-text-content {
+    padding: 20px !important; 
+    justify-content: flex-start !important;
+    padding-top: 40px !important;
+  }
+
+  .hero-title {
+    font-size: 22px !important; 
+    margin-bottom: 8px !important;
+  }
+
+  .hero-subtitle {
+    font-size: 13px !important;
+    margin-bottom: 16px !important;
+  }
+
+  .hero-btn {
+    padding: 10px 16px !important;
+    font-size: 13px !important;
+  }
+
+  .hero-emoji { display: none !important; }
+
+  .hero-bottom {
+    padding: 12px 20px !important;
+    background: linear-gradient(to top, rgba(13,15,20,0.98), transparent) !important;
+  }
+
+  .hero-bottom > div {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 8px !important;
+  }
+
+  .hero-bottom-title { font-size: 16px !important; }
+  .hero-bottom p { font-size: 12px !important; }
+  .hero-bottom .hero__stat b { font-size: 16px !important; }
+  .hero-bottom .hero__stat span { font-size: 10px !important; }
 }
 
 /* Маленькие телефоны (до 480px) */
 @media (max-width: 480px) {
-  .grid--products { grid-template-columns: 1fr 1fr !important; gap: 6px !important; }
+  .grid--products { grid-template-columns: repeat(2, 1fr) !important; gap: 6px !important; }
   .games-grid { grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)) !important; gap: 6px !important; }
-  
   .product__title { font-size: 11px !important; }
   .product__price { font-size: 14px !important; }
-  
   .auth-card { padding: 16px !important; }
   .card { padding: 12px !important; border-radius: 12px !important; }
-  
-  .admin-grid { grid-template-columns: 1fr !important; }
-  
   .wallet-balance { padding: 16px; }
   .wallet-balance__value { font-size: 24px !important; }
 }
